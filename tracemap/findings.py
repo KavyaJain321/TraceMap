@@ -26,7 +26,10 @@ CHANNEL_TEXT = {"url": "address", "post_body": "body", "cookie": "cookies", "ref
 
 
 def _who(owner: str | None, domain: str) -> str:
-    return f"{owner} ({domain})" if owner and owner.lower() not in domain else domain
+    """'Google (googletagmanager.com)'; just 'google.com' when the domain already is the owner's name."""
+    if not owner or domain.split(".")[0] == owner.lower().replace(" ", ""):
+        return domain
+    return f"{owner} ({domain})"
 
 
 def _sources(names: list[str]) -> str:
@@ -131,10 +134,17 @@ def build_findings(record: CrawlRecord, parties: list[DetectedParty], scripts: l
                            request_ids=e.request_ids))
     fp_shared = [e for e in graph.edges if e.kind == "shared_id" and site in (e.a, e.b)]
     if fp_shared:
-        names = sorted({_who(info[x].owner if x in info else None, x) for e in fp_shared for x in (e.a, e.b) if x != site})
+        # count companies, not domains: Google's google.com, doubleclick.net, ... are one company
+        by_company: dict[str, set[str]] = defaultdict(set)
+        for x in {x for e in fp_shared for x in (e.a, e.b) if x != site}:
+            by_company[(info[x].owner if x in info and info[x].owner else x)].add(x)
+        n_dom = sum(len(d) for d in by_company.values())
+        listed = [f"{c} ({', '.join(sorted(d))})" if sorted(d) != [c] else c for c, d in sorted(by_company.items())]
         out.append(Finding(severity="low", code="FIRST_PARTY_ID_SHARED",
-                           title=f"Your visitor ID on this site is shared with {len(names)} other compan{'y' if len(names) == 1 else 'ies'}.",
-                           detail=", ".join(names[:8])))
+                           title=f"Your visitor ID on this site is shared with {len(by_company)} other "
+                                 f"compan{'y' if len(by_company) == 1 else 'ies'}"
+                                 + (f" ({n_dom} domains)." if n_dom != len(by_company) else "."),
+                           detail="; ".join(listed[:8]) + ("…" if len(listed) > 8 else "")))
 
     # --- trackers and consent
     a = record.visit("A") or (record.visits[0] if record.visits else None)

@@ -46,7 +46,7 @@ stacks, `APICall` log, cookie setter attribution, `PageVisit.status` (blocked/ti
 - [ ] Register a team canary email domain; set `TRACEMAP_CANARY_EMAIL_DOMAIN`; set `TRACEMAP_CANARY_PHONES` to a team-owned number.
 - [ ] Two coders verify every entry of `data/lists/supplement/india.json` (set `verified`, add source URL).
 - [ ] Run the TRC "measuring stick" once on the testbed (needs `npm i` in a separate folder) and compare API coverage with `instrument.js`.
-- [ ] Run the 50-site pilot; record per-site time, block rate per sector, banner rate, fields found.
+- [x] Run the 50-site pilot; record per-site time, block rate per sector, banner rate, fields found (done 7 Oct 2026, passive; see `docs/pilot_results.md`).
 - [ ] Install Docker and test `docker compose up`.
 
 ---
