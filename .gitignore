@@ -35,3 +35,6 @@ data/labels/edges/
 # expert-rating sheets for the scorecard (team only until the paper)
 data/labels/score/rater_*.csv
 data/labels/score/sites.csv
+
+# Team explainer PDF: real scan screenshots of named sites, team use only
+docs/TraceMap_Team_Explainer.pdf

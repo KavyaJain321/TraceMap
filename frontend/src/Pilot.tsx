@@ -21,7 +21,7 @@ interface Report {
 }
 interface Run { name: string; sites: number; finished: boolean; updated: number; graph: boolean }
 
-const SECTOR_LABEL: Record<string, string> = { government: 'Government', banking: 'Banking', health: 'Health', ecommerce: 'E-commerce', edtech: 'Education' };
+const SECTOR_LABEL: Record<string, string> = { government: 'Government', banking: 'Banking', health: 'Health', ecommerce: 'E-commerce', edtech: 'Education', education: 'Education' };
 const pct = (x: number | null | undefined) => (x == null ? '–' : `${Math.round(x * 100)}%`);
 
 type Tip = { x: number; y: number; text: string } | null;
