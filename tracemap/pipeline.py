@@ -14,6 +14,7 @@ from .detect.behaviour import risky_scripts
 from .detect.classify import Classifier, default_classifier
 from .findings import build_findings
 from .leak.tracer import match_leaks, run_leak_test
+from .score.scorecard import risk_result
 from .security import check_libraries, run_security_checks
 from .storage import Store
 from .util.domains import etld1, is_local_test_site
@@ -50,6 +51,7 @@ async def analyze(record: CrawlRecord, report: LeakReport, result: ScanResult, c
     result.libraries = libraries
     result.security = security
     result.findings, result.summary = findings, summary
+    result.risk = risk_result(result)  # draft scorecard; `score` stays None until experts validate it
     return result
 
 

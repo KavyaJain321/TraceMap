@@ -372,13 +372,32 @@ class ScanSummary(_M):
     consent_banner: bool = False
 
 
+class ScorePoint(_M):
+    """One line of the points table that applied to this scan."""
+
+    subscore: str  # tracking | id_flow | leakage | supply_chain
+    item: str
+    label: str
+    value: float
+    points: int
+
+
 class RiskResult(_M):
-    """Validated scorecard arrives in Phase 9; until then score stays None."""
+    """Scorecard (tracemap/score/scorecard.py). `score` stays None until expert ratings validate it;
+    the computed total is kept in `draft_total`. Higher = more risk, 0-100."""
 
     url: str
     score: float | None = None
-    subscores: dict[str, float] = Field(default_factory=dict)
+    subscores: dict[str, float] = Field(default_factory=dict)  # only the subscores whose checks ran
     reasons: list[str] = Field(default_factory=list)
+    version: str | None = None
+    privacy: float | None = None
+    security: float | None = None
+    draft_total: float | None = None
+    interval: dict[str, list[float | None]] = Field(default_factory=dict)  # 90% range under the sensitivity factors
+    points: list[ScorePoint] = Field(default_factory=list)
+    missing: list[str] = Field(default_factory=list)  # subscores not computed: their check did not run
+    validated: bool = False
 
 
 class ScriptChange(_M):

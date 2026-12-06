@@ -136,6 +136,10 @@ function Security({ libs }: { libs: LibraryUse[] }) {
   );
 }
 
+function rangeText(iv?: [number | null, number | null]): string {
+  return iv && iv[0] != null && iv[1] != null ? ` (likely range ${iv[0]}–${iv[1]})` : '';
+}
+
 export default function Result({ r }: { r: ScanResult }) {
   const [tab, setTab] = useState<Tab>('findings');
   const [proof, setProof] = useState<Proof | null>(null);
@@ -184,7 +188,15 @@ export default function Result({ r }: { r: ScanResult }) {
         <div className={s.shared_id_edges && r.mode === 'full' ? 'hot' : ''}><b>{s.shared_id_edges}</b><span>{r.mode === 'full' ? 'ID exchanges between companies' : 'possible ID exchanges (unconfirmed)'}</span></div>
         <div><b>{s.consent_banner ? 'Yes' : 'No'}</b><span>cookie banner</span></div>
       </div>
-      <p className="score-note">A 0–100 risk score is not shown yet: it will be added once its weights are validated against expert rankings.</p>
+      {r.risk?.validated && r.risk.score != null ? (
+        <p className="score-note">
+          <b>Risk score {r.risk.score}</b>{rangeText(r.risk.interval?.total)} out of 100.{' '}
+          Privacy {r.risk.privacy ?? 'not computed'}{rangeText(r.risk.interval?.privacy)}, security {r.risk.security ?? 'not computed'}{rangeText(r.risk.interval?.security)}.
+          {r.risk.missing?.length ? ` Not included: ${r.risk.missing.join(', ').replace('id_flow', 'ID sharing (quick scan)').replace('leakage', 'form test (not run)')}.` : ''}
+        </p>
+      ) : (
+        <p className="score-note">A 0–100 risk score is not shown yet. Team members are rating sites from the evidence alone, without seeing it, and the score will appear only if their ratings agree with it.</p>
+      )}
 
       <div className="tabs" role="tablist">
         {tabs.map(([k, label, n]) => (

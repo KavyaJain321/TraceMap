@@ -32,3 +32,6 @@ tools/retire/
 # Edge labelling sheets: tracker request URLs from the crawler's throwaway profiles.
 # The repo is public; share these inside the team only (docs/edge_labelling.md).
 data/labels/edges/
+# expert-rating sheets for the scorecard (team only until the paper)
+data/labels/score/rater_*.csv
+data/labels/score/sites.csv

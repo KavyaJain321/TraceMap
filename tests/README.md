@@ -1,6 +1,6 @@
 # TraceMap test suite
 
-212 tests (197 fast, 15 end-to-end). Two kinds:
+234 tests (218 fast, 16 end-to-end). Two kinds:
 
 | Kind | Marker | Needs | Time | Run with |
 |---|---|---|---|---|
@@ -61,8 +61,10 @@ in `test_testbed_e2e.py`, and add a negative control.
 | `test_report.py` | 2 | pilot report; dashboard issue flags per scan (own-company scripts and domains left out, checks that did not run are None, not False), per-sector counts and denominators, corpus-graph summary, run list API |
 | `test_evidence.py` | 7 | evidence bundle is a valid BagIt bag (manifest covers every payload file, Payload-Oxum, tag manifest), stored files copied byte for byte, same bytes on rebuild, HAR 1.2 required fields (redirects, POST bodies, cookies, failed requests, page refs, time order), findings index points at HAR entries and scripts, missing blobs reported, tampering caught (changed, added, removed files, edited bag-info, path traversal, not a zip), API download with hash header |
 | `test_parallel_runner.py` | 8 | parallel study runner: sector round-robin, every site scanned once with at most N at a time, progress.json, failed sites become error rows and `--retry-errors` replaces them (newest row wins), resume skips finished sites, a crashed worker pool is restarted and its sites queued again, stability subset balanced and reproducible; 1 end-to-end test runs real worker processes on the testbed (port 8767) |
-| `test_stability.py` | 7 | ICC(2,1) against Shrout & Fleiss (1979), Fleiss' kappa against the reference example, Kendall's W against its Spearman relation (with ties), Jaccard, bootstrap CI, run time without idle pauses; two-run comparison (blocked sites left out, own-company domains and low-confidence ID links ignored, speed-up, least stable sites, tracker churn) |
-| `test_testbed_e2e.py` | 14 | full scans of the testbed against the ground truth above; a site that never loads is an error, not a scan with 0 trackers |
+| `test_stability.py` | 7 | ICC(2,1) against Shrout & Fleiss (1979), Fleiss' kappa against the reference example, Kendall's W against its Spearman relation (with ties), Jaccard, bootstrap CI, run time without idle pauses; two-run comparison (incl. draft score ICC) (blocked sites left out, own-company domains and low-confidence ID links ignored, speed-up, least stable sites, tracker churn) |
+| `test_score.py` | 14 | scorecard: points tables monotone and each subscore out of 100, own domains and same-company links left out, checks that did not run are not 0, aggregation and weights, threshold and ID-confidence factors, total hidden until validated; Sobol indices (a factor with nothing to act on gets 0); Krippendorff's alpha against Krippendorff's published example; expert sample balanced, reproducible and blind; validation gate passes and fails; leak-risk EBM (too few labels, beats the tracker-count baseline when the signal is elsewhere) |
+| `test_sector_stats.py` | 7 | Dunn's z squared equals Kruskal-Wallis H for two groups (with ties), Holm adjustment, Cliff's delta and its BCa CI, negative-binomial GLM recovers planted rate ratios and dispersion, not estimable when a sector is all zero, report, popularity bands from the list file |
+| `test_testbed_e2e.py` | 15 | full scans of the testbed against the ground truth above; a site that never loads is an error, not a scan with 0 trackers; every planted problem appears in the scorecard |
 
 `security_helpers.py` builds synthetic crawl records (`record`, `req`, `page`) for the security tests.
 

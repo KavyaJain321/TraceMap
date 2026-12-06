@@ -56,13 +56,17 @@ export interface ScriptDiff {
   pages_only_a: string[]; pages_only_b: string[]; changes: ScriptChange[]; unchanged: number; inline_a: number; inline_b: number;
   new_domains: string[]; gone_domains: string[]; header_changes: { name: string; before?: string | null; after?: string | null }[]; alerts: string[];
 }
+export interface Risk {
+  score?: number | null; validated?: boolean; privacy?: number | null; security?: number | null; draft_total?: number | null;
+  interval?: Record<string, [number | null, number | null]>; subscores?: Record<string, number>; missing?: string[];
+}
 export interface ScanResult {
   scan_id: string; url: string; site: string; mode: string; status: 'running' | 'queued' | 'done' | 'error';
   error?: string | null; created_at: number; finished_at?: number | null; summary: Summary; findings: Finding[];
   parties: Party[]; risky_scripts: RiskyScript[]; libraries?: LibraryUse[]; security?: SecurityChecks;
   leaks: { tested: boolean; pages_tried: string[]; fields: FieldFilled[]; canaries: Canary[]; leaks: LeakEvent[]; notes: string[] };
   graph: { nodes: GraphNode[]; edges: GraphEdge[]; notes: string[] };
-  screenshot_sha256?: string | null;
+  screenshot_sha256?: string | null; risk?: Risk | null;
 }
 export interface ScanRow { scan_id: string; url: string; site?: string; mode?: string; status: string; created_at: number; summary?: Summary | null }
 export interface ProgressEvent { stage: string; message: string; t: number; pct?: number; level?: string; [k: string]: unknown }

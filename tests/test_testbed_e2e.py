@@ -149,6 +149,18 @@ def test_behaviour_flags(shop_result):
         assert "reads_form" in flags.get(dom, set())
 
 
+def test_scorecard_on_shop(shop_result):
+    """Every planted problem shows up as points; the total stays hidden until experts validate the scorecard."""
+    res, _ = shop_result
+    r = res.risk
+    assert r is not None and r.score is None and r.draft_total is not None and not r.missing
+    items = {p.item for p in r.points}
+    assert {"tracking_domains", "session_replay", "fingerprinting", "id_links", "leak_third_party", "leak_hashed",
+            "max_cvss", "kev", "sri_missing", "dangling"} <= items
+    lo, hi = r.interval["total"]
+    assert lo <= hi
+
+
 def test_clean_site_is_clean(testbed, classifier, tmp_path):
     res = asyncio.run(run_scan(testbed.url("clean"), Store(tmp_path), mode="quick", phones=[PHONE],
                                classifier=classifier))

@@ -8,6 +8,8 @@
     python -m tracemap graph [--jackknife]
     python -m tracemap evidence <scan_id> | --verify <zip>
     python -m tracemap stability RUN_A RUN_B [RUN_C]
+    python -m tracemap score run|experts|leakmodel
+    python -m tracemap stats --run RUN
 """
 
 from __future__ import annotations
@@ -160,7 +162,26 @@ def main() -> None:
     gr.add_argument("--jackknife", action="store_true", help="leave-one-site-out sensitivity check (slower)")
     gr.set_defaults(fn=lambda a: __import__("tracemap.collusion.corpus_graph", fromlist=["main"]).main(a))
 
+    sc = sub.add_parser("score", help="scorecard (draft until expert-validated), sensitivity analysis, expert ratings, leak-risk model")
+    sc.add_argument("command", choices=["run", "experts", "leakmodel"],
+                    help="run: scores + Sobol sensitivity for a run; experts: rating sheets / agreement; leakmodel: EBM")
+    sc.add_argument("step", nargs="?", choices=["sample", "agree"], help="experts only: sample sheets or check agreement")
+    sc.add_argument("--run", default="var/pilot/pilot_50_full", help="run folder or name under var/pilot (run, experts sample)")
+    sc.add_argument("--runs", nargs="+", default=["pilot_50_full"], help="runs with form tests (leakmodel)")
+    sc.add_argument("--raters", nargs="+", default=["A", "B", "C"], help="rater names for the sheets (experts sample)")
+    sc.add_argument("--app", default="http://127.0.0.1:8000", help="app address for the case-file links (experts sample)")
+    sc.add_argument("--n", type=int, default=256, help="Sobol base sample size (run)")
+    sc.set_defaults(fn=lambda a: __import__("tracemap.score.cli", fromlist=["main"]).main(a))
+
+    ss = sub.add_parser("stats", help="sector statistics: Kruskal-Wallis, Dunn (Holm), Cliff's delta, negative-binomial GLM")
+    ss.add_argument("--run", default="var/pilot/pilot_50_full", help="run folder")
+    ss.add_argument("--list", help="site list with a band column (default: CrUX ranks)")
+    ss.add_argument("--boot", type=int, default=2000, help="bootstrap resamples for the Cliff's delta CIs")
+    ss.set_defaults(fn=lambda a: __import__("tracemap.measure.sector_stats", fromlist=["main"]).main(a))
+
     args = ap.parse_args()
+    if getattr(args, "command", None) == "experts" and not args.step:
+        ap.error("score experts needs a step: sample or agree")
     args.fn(args)
 
 

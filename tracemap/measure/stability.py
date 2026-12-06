@@ -29,6 +29,7 @@ from itertools import combinations
 from pathlib import Path
 
 from ..contracts import ScanResult
+from ..score.scorecard import evaluate, features as score_features
 from .pilot import read_rows
 from .report import ISSUES, SECTOR_ORDER, site_issues
 
@@ -140,6 +141,7 @@ def features(res: ScanResult) -> dict:
                      if e.kind == "shared_id" and e.confidence >= 0.5 and not e.same_entity},
         "n_trackers": res.summary.trackers, "n_third": res.summary.third_parties,
         "issues": site_issues(res),
+        **{f"score_{k}": v for k, v in evaluate(score_features(res)).items() if k in ("privacy", "security", "total")},
     }
 
 
@@ -197,8 +199,11 @@ def compare(runs: list[dict], boot: int = 1000) -> dict:
     with_links = [u for u in common if any(x["id_links"] for x in f[u])]
     out["jaccard"]["id_links_sites_with_links"] = _summary(
         [statistics.fmean(jaccard(f[u][a]["id_links"], f[u][b]["id_links"]) for a, b in pairs) for u in with_links])
-    for key, label in (("n_trackers", "trackers"), ("n_third", "third_parties")):
-        data = [[float(x[key]) for x in f[u]] for u in common]
+    for key, label in (("n_trackers", "trackers"), ("n_third", "third_parties"), ("score_privacy", "privacy_score"),
+                       ("score_security", "security_score"), ("score_total", "total_score")):
+        data = [[float(x[key]) for x in f[u]] for u in common if all(x.get(key) is not None for x in f[u])]
+        if len(data) < 2:
+            continue
         out[f"icc_{label}"] = {"icc_2_1": None if (v := icc_2_1(data)) is None else round(v, 3),
                                "ci95": bootstrap_ci(data, icc_2_1, boot)}
         out[f"kendall_w_{label}"] = None if (w := kendall_w(data)) is None else round(w, 3)
@@ -257,10 +262,13 @@ def report_md(c: dict) -> str:
         if s["n"]:
             lines.append(f"| {label} | {s['n']} | {s['median']} | {s['iqr'][0]}-{s['iqr'][1]} | {s['mean']} | {s['share_identical']:.0%} |")
     lines += ["", "**Same numbers?**", ""]
-    for label in ("trackers", "third_parties"):
+    for label in ("trackers", "third_parties", "privacy_score", "security_score", "total_score"):
+        if f"icc_{label}" not in c:
+            continue
         icc = c[f"icc_{label}"]
         ci = f" (95% CI {icc['ci95'][0]}-{icc['ci95'][1]})" if icc["ci95"] else ""
-        lines.append(f"- {label.replace('_', ' ').capitalize()} count: ICC(2,1) = {icc['icc_2_1']}{ci}; "
+        what = f"{label.replace('_', ' ').capitalize()} count" if not label.endswith("_score") else             f"{label.replace('_score', '').capitalize()} score (draft scorecard)"
+        lines.append(f"- {what}: ICC(2,1) = {icc['icc_2_1']}{ci}; "
                      f"Kendall's W for the site ranking = {c[f'kendall_w_{label}']}; mean per run {c[f'mean_by_run_{label}']}.")
     lines += ["", "**Same verdicts?** Dashboard issues (sites where the check ran in every run):", "",
               "| Issue | Sites | Sites with it, per run | All runs agree | Fleiss' kappa |", "|---|---|---|---|---|"]

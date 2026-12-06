@@ -61,6 +61,10 @@ Other commands:
 | `python -m tracemap analyze [scan_id ...]` | Re-run detection, leak matching, graph and findings on stored crawls (no browser) |
 | `python -m tracemap pilot data/corpus/pilot_50.csv [--workers 4] [--interleave] [--retry-errors]` | Batch run with resume and per-sector summary; `--workers` scans several sites at once, each in its own process and browser (`docs/study_runs.md`) |
 | `python -m tracemap stability RUN_A RUN_B [RUN_C]` | Repeat-scan stability between runs: Jaccard, ICC, Kendall's W, Fleiss' kappa, speed-up (`docs/study_runs.md`) |
+| `python -m tracemap score run --run RUN` | Draft risk scorecard for a run with Sobol sensitivity analysis and 90% ranges (`docs/score.md`) |
+| `python -m tracemap score experts sample` / `agree` | Expert-rating sheets (30 sites, raters blind to the score); Krippendorff's alpha and Kendall's tau decide whether the app shows the score |
+| `python -m tracemap score leakmodel --runs RUN...` | Leak-risk EBM trained on form-tested sites (needs ethics approval for real labels) |
+| `python -m tracemap stats --run RUN` | Sector statistics: Kruskal-Wallis, Dunn (Holm), Cliff's delta (BCa), negative-binomial GLM with popularity band |
 | `python -m tracemap lists fetch` | Download tracker lists; versions pinned in `data/lists/manifest.json` |
 | `python -m tracemap diff A B` | Scripts and security headers that changed between two scans of one site (`--fail-on-alert` for monitoring) |
 | `python -m tracemap security fetch` / `security report` | Download library signatures + CISA KEV; print the pilot's vulnerable-library table (`docs/security_checks.md`) |
@@ -121,7 +125,8 @@ tracemap/
   findings.py    plain-English findings with reason codes
   evidence.py    evidence bundle (BagIt zip: HAR, screenshots, JSON, SHA-256 manifest)
   pipeline.py    run_scan / analyze / reanalyze
-  measure/       Stage 6: parallel batch runner, study corpus, dashboard report, repeat-scan stability
+  measure/       Stage 6: parallel batch runner, study corpus, dashboard report, repeat-scan stability, sector statistics
+  score/         Step 9: points scorecard, sensitivity analysis (SALib), expert validation, leak-risk EBM
   api/           FastAPI + live progress (SSE)
   storage/       JSON documents, blob store, SQLite index
 frontend/        React UI (case file, leak replay, ID-sharing map, proof drawer, sector dashboard)

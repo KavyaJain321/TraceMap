@@ -109,8 +109,9 @@ def test_compare_two_runs(tmp_path):
     assert c["mean_by_run_trackers"] == [2.0, pytest.approx(5 / 3, abs=0.01)]
     assert c["least_stable"][0]["url"] == "https://h1.in/" and c["least_stable"][0]["trackers"] == [3, 2]
     assert c["tracker_churn_first_vs_last"]["only_in_first"] == [("t3.com", 1)]
+    assert c["icc_total_score"]["icc_2_1"] is not None and "icc_privacy_score" in c  # draft scorecard, run to run
     md = report_md(c)
-    assert "Effective speed-up" in md and "3.0x" in md and "ICC(2,1)" in md and "Fleiss" in md
+    assert "Total score (draft scorecard)" in md and "Effective speed-up" in md and "3.0x" in md and "ICC(2,1)" in md and "Fleiss" in md
 
 
 def test_compare_needs_two_common_sites(tmp_path):
