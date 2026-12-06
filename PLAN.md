@@ -70,7 +70,8 @@ Status 6 Dec 2026. Items marked **(team)** need a person; the code side is done.
 - [x] **Step 1, study corpus candidates** (6 Dec 2026): `python -m tracemap corpus build` -> 2,000 candidates (400 per sector, 4 popularity bands, seed 20261206) from CrUX India 202610; method and coding instructions in `docs/corpus.md`.
 - [ ] **(team)** Two coders label `data/corpus/study_candidates.csv`; run `python -m tracemap corpus agree` (kappa + `study_1500.csv`).
 - [x] **Step 2a, vulnerable JavaScript libraries** (6 Dec 2026): retire.js detection -> CVE, CVSS (OSV), CISA KEV, EPSS; Security tab; test-shop ground truth; pilot: 31/49 sites, 6 with a KEV CVE (`docs/security_checks.md`).
-- [ ] Step 2b, remaining security checks: SRI on login/payment pages, CSP / security headers (CWE + OWASP labels, no CVSS), dangling script domains (passive RDAP), `tracemap diff` script-change detection.
+- [x] **Step 2b, remaining security checks** (6 Dec 2026): security headers (CWE + OWASP, no CVSS), SRI on login/payment pages, dangling script domains (RDAP optional, off by default), `tracemap diff` script-change detection; Security tab shows all of them; each has unit tests, testbed ground truth and a negative control (143 tests, `tests/README.md`; `docs/security_checks.md`).
+- [ ] **(team)** Decide whether to switch on the RDAP registration lookup (`TRACEMAP_RDAP=1`) for the study; it sends dangling domain names to rdap.org.
 - [ ] Validation: official retire.js CLI on 100 study sites, report agreement.
 
 ## Evaluation (see PANEL_REVIEW.md B6)

@@ -1,0 +1,65 @@
+# TraceMap test suite
+
+143 tests. Two kinds:
+
+| Kind | Marker | Needs | Time | Run with |
+|---|---|---|---|---|
+| Fast (unit + API) | none | Python only, no network | ~10 s | `.venv/Scripts/python.exe -m pytest -m "not browser"` |
+| End-to-end (testbed) | `browser` | Chrome or Playwright's Chromium | ~5 min | `.venv/Scripts/python.exe -m pytest -m browser` |
+
+`.venv/Scripts/python.exe -m pytest` runs both. Run the fast suite after every change and the full suite before every commit.
+
+## No network, no real data
+
+* `conftest.py` turns off every online lookup: `TRACEMAP_VULN_LOOKUPS=0` (OSV.dev/FIRST.org; only the
+  local cache in `data/raw/vulncache` is used) and `TRACEMAP_RDAP=0` (rdap.org). The RDAP tests use
+  fake fetch functions instead.
+* The end-to-end tests scan only the local testbed (`testbed/server.py`, port 8766), which runs
+  inside the test process. Its sites are `*.localhost` names. Its dead domain is `cdn.tm-gone.invalid`,
+  which Chrome answers locally as "not found" (`--host-resolver-rules`, RFC 6761), so no DNS query
+  leaves the machine.
+* Canary values are synthetic (`9876543210`, `example.com` addresses). No real person's data is used.
+* Library tests that need the retire.js signature file (`data/raw/jsrepository-v4.json`) are skipped
+  if it has not been fetched (`python -m tracemap security fetch`).
+
+## Ground truth
+
+Everything planted in the testbed is listed in `testbed/ground_truth.json`. The end-to-end tests
+score each detector against it, with a negative control for each one:
+
+| Detector | Planted on shop.localhost | Negative control |
+|---|---|---|
+| Third parties, trackers | 6 companies + 1 dead domain | clean.localhost: no third parties |
+| Leaks of typed details | 5 leaks (sha256, base64, URL-encoded, in an iframe) | a canary that is never typed must not be found |
+| ID sharing | adnet-a → broker-b cookie sync | |
+| Fingerprinting, form reading | analytics-c, leaky-d, replay-f | |
+| Vulnerable libraries | jQuery 1.12.4 (CVEs, one on CISA KEV) | Bootstrap 5.3.3 (no CVE) |
+| Security headers | report-only CSP, no framing protection, `unsafe-url` referrer, session cookie without HttpOnly, version in `Server` | clean.localhost passes every check |
+| Script integrity (SRI) | login page: 4 scripts without a hash, 1 correct hash, 1 wrong hash | non-login pages are not flagged |
+| Dead (dangling) domains | `cdn.tm-gone.invalid/chat-widget.js` on the home page | clean.localhost: none |
+| Script changes (`tracemap diff`) | release 2: new third-party script on /login, rebuilt app.js, CSP header removed | two scans of the same release: no changes |
+| Bot walls | blocked.localhost | |
+
+To add a check: plant the case in `testbed/server.py`, write it into `ground_truth.json`, assert it
+in `test_testbed_e2e.py`, and add a negative control.
+
+## Files
+
+| File | Tests | What it covers |
+|---|---|---|
+| `test_units.py` | 41 | domains, subpage choice, block detection, filter lists, leak matching (plain, hashed, nested, encoded), canaries, storage, opt-out list, India supplement list, corpus sampling and Cohen's kappa, version ranges, CVSS 3.1 formula, library detection |
+| `test_security_headers.py` | 34 | HTTPS, HSTS, CSP parsing and weaknesses, clickjacking, nosniff, Referrer-Policy, cookie flags (session vs ordinary, deletions), mixed content, version disclosure, which response is the landing page (redirects, bot-wall 202, JavaScript redirects) |
+| `test_security_sri.py` | 8 | integrity hash matching (browser rules), public CDNs, per-tag classification, tampered file, findings on login pages, older scans |
+| `test_security_dangling.py` | 19 | which failures count, hiccups in another visit, own/IP hosts skipped, registration from other hosts, RDAP (404, 200, errors, cache, off by default, only the domain name sent), finding severities |
+| `test_security_diff.py` | 15 | script keys (build hashes), unchanged/changed/added/removed, alerts on login pages, same-owner domains, only common pages compared, rotating bodies, header changes and CSP nonces, CLI with `--json` and `--fail-on-alert` |
+| `test_api.py` | 12 | SSRF guard, listing, proof lookup, path traversal, event replay, site filter, diff endpoint |
+| `test_report.py` | 1 | pilot report |
+| `test_testbed_e2e.py` | 13 | full scans of the testbed against the ground truth above |
+
+`security_helpers.py` builds synthetic crawl records (`record`, `req`, `page`) for the security tests.
+
+## Checking real sites by hand
+
+The tests never touch real websites. To check a detector on real data, re-run analysis on saved
+scans (`python -m tracemap analyze`) or compare two saved scans (`python -m tracemap diff A B`);
+neither opens a browser.

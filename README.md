@@ -61,6 +61,7 @@ Other commands:
 | `python -m tracemap analyze [scan_id ...]` | Re-run detection, leak matching, graph and findings on stored crawls (no browser) |
 | `python -m tracemap pilot data/corpus/pilot_50.csv` | Batch run with resume and per-sector summary |
 | `python -m tracemap lists fetch` | Download tracker lists; versions pinned in `data/lists/manifest.json` |
+| `python -m tracemap diff A B` | Scripts and security headers that changed between two scans of one site (`--fail-on-alert` for monitoring) |
 | `python -m tracemap security fetch` / `security report` | Download library signatures + CISA KEV; print the pilot's vulnerable-library table (`docs/security_checks.md`) |
 | `python -m tracemap corpus fetch` / `build` / `agree` | Build the 1,500-site study list from CrUX India (`docs/corpus.md`) |
 | `python -m testbed` | Local test website with planted trackers and leaks (`http://shop.localhost:8765/`) |
@@ -75,6 +76,7 @@ Other commands:
 | `TRACEMAP_CANARY_PHONES` | **Team-owned** 10-digit numbers. Empty = phone fields are skipped on real sites (a random number could be a real person's). |
 | `TRACEMAP_DATA_DIR` | Where scans are stored (default `var/`). |
 | `TRACEMAP_ALLOW_LOCAL=1` / `serve --allow-local` | Allow scanning `*.localhost` (testbed demo only). |
+| `TRACEMAP_RDAP=1` | Check whether a dead third-party domain is still registered (sends only that domain name to rdap.org). Off by default. |
 | `TRACEMAP_VULN_LOOKUPS=0` | Library check uses only cached CVSS/EPSS answers (no calls to OSV.dev / FIRST.org). |
 | `data/corpus/optout.txt` | Sites whose owners asked not to be studied (one domain per line); scans of them are refused. |
 
@@ -94,13 +96,13 @@ Other commands:
 ## Tests
 
 ```bash
-.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m pytest -m "not browser"   # fast: unit + API, ~10 s, no network
+.venv\Scripts\python -m pytest -m browser         # end-to-end on the local testbed, ~5 min
 ```
 
-- `tests/test_units.py`: domains, subpage choice, bot walls, consent-rule filter, canary encodings
-  (positive and negative), ID heuristics, storage.
-- `tests/test_api.py`: SSRF guard, listing, proof lookup, event replay.
-- `tests/test_testbed_e2e.py` (`-m browser`, ~2.5 min): full pipeline vs `testbed/ground_truth.json`.
+143 tests. Every detector is scored against `testbed/ground_truth.json` with a negative control;
+no test touches a real website or an online service. Layout, ground truth and how to add a check:
+[`tests/README.md`](tests/README.md).
 
 ## Layout
 
@@ -111,13 +113,15 @@ tracemap/
   detect/        Stage 2: tracker lists, owners, categories, behaviour flags
   collusion/     Stage 3: user-ID detection (A/B/A2) and identifier-flow graph
   leak/          Stage 4: canaries, encoding/hash pool, form filling, matching
+  security/      passive security checks: vulnerable libraries, headers, SRI, dead domains, diff
   findings.py    plain-English findings with reason codes
   pipeline.py    run_scan / analyze / reanalyze
-  measure/       Stage 6: pilot batch runner
+  measure/       Stage 6: pilot batch runner, study corpus
   api/           FastAPI + live progress (SSE)
   storage/       JSON documents, blob store, SQLite index
 frontend/        React UI (case file, leak replay, ID-sharing map, proof drawer)
 testbed/         fake sites on *.localhost + ground truth
+tests/           unit, API and end-to-end tests (see tests/README.md)
 data/lists/supplement/  team-authored India vendor list (+ testbed labels)
 data/corpus/     site lists
 docs/            threat model, ethics protocol, corpus plan

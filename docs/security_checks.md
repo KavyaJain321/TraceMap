@@ -1,6 +1,23 @@
-# Security checks: JavaScript libraries with known vulnerabilities (CVE, CVSS, KEV, EPSS)
+# Security checks
 
-First security check of Phase 7 (6 Dec 2026). OWASP Top 10 2021 **A06 Vulnerable and Outdated Components**.
+Five passive checks (Phase 7, 6 Dec 2026). All of them read only what the site already sends to every
+visitor; none sends a request to test or exploit anything.
+
+| # | Check | Code | Labels | Validated by |
+|---|---|---|---|---|
+| 1 | JavaScript libraries with known vulnerabilities | `tracemap/security/libraries.py`, `vulndb.py` | CVE, CVSS 3.1, CISA KEV, EPSS; OWASP A06 | testbed + pilot |
+| 2 | Security headers and transport | `headers.py` | CWE + OWASP A02/A05 (no CVSS: weaknesses, not CVEs) | 34 unit tests, testbed, negative control |
+| 3 | Script integrity (SRI) on login/payment pages | `sri.py` | CWE-353, CWE-829, OWASP A08, PCI DSS 6.4.3 | 8 unit tests, testbed |
+| 4 | Dead (dangling) third-party domains | `dangling.py` | CWE-829, OWASP A08 | 19 unit tests, testbed |
+| 5 | Script changes between scans (`tracemap diff`) | `diff.py` | PCI DSS 6.4.3 / 11.6.1 | 15 unit tests, testbed release switch |
+
+How each is tested: `tests/README.md`.
+
+---
+
+# 1. JavaScript libraries with known vulnerabilities (CVE, CVSS, KEV, EPSS)
+
+OWASP Top 10 2021 **A06 Vulnerable and Outdated Components**.
 
 ## What it does
 
@@ -69,3 +86,104 @@ uses the cache only. Only advisory ids (CVE-..., GHSA-...) are sent to these ser
 - The only known-exploited CVE seen: **CVE-2020-11023** (jQuery < 3.5.0, cross-site scripting; on CISA KEV,
   EPSS ~85%), on 6 sites including rbi.org.in (served from its own server) and amazon.in.
 - Pilot sample, not the study: no sector claims until the 1,500-site run.
+
+
+---
+
+# 2. Security headers and transport
+
+Read from the landing page's document response (after redirects; a bot wall's 202 is skipped in favour of
+the real page; if the page moves on with JavaScript, the site's own document whose address the final one
+starts with). Modelled on the MDN HTTP Observatory tests.
+
+| Check | Fail | Warn | Label |
+|---|---|---|---|
+| HTTPS | page over plain HTTP | | CWE-319, A02 |
+| HSTS | no header | max-age under 180 days | CWE-319, A05 |
+| Content-Security-Policy | none | report-only; `unsafe-inline` (without nonce/hash/strict-dynamic), `unsafe-eval`, `*`/`https:` sources, no `object-src 'none'` | CWE-693, A05 |
+| Clickjacking | neither X-Frame-Options nor `frame-ancestors` | | CWE-1021, A05 |
+| X-Content-Type-Options | not `nosniff` | | CWE-693, A05 |
+| Referrer-Policy | `unsafe-url`, `no-referrer-when-downgrade` (full address to third parties) | | CWE-200, A05 |
+| Cookie flags (site's own cookies) | login/session cookie without Secure (on HTTPS) or HttpOnly | other cookies without Secure | CWE-614 / CWE-1004, A05 |
+| Mixed content | scripts/data over HTTP on an HTTPS page | images/media over HTTP | CWE-319, A02 |
+| Software versions | (info) `Server`/`X-Powered-By` with a version number | | CWE-200 |
+
+Limits: only HTTP headers are read (a CSP in a `<meta>` tag is not seen); only the landing page is graded;
+cookie deletions (`Max-Age=0`, past `Expires`) are ignored.
+
+**Pilot (49 sites, re-analysed 6 Dec 2026)** - sites with the weakness:
+
+| Sector | Sites | No/weak HSTS | CSP missing or weak | No clickjacking protection | No nosniff | Leaky Referrer-Policy | Cookie flags |
+|---|---|---|---|---|---|---|---|
+| Government | 10 | 0 | 8 | 0 | 2 | 2 | 6 |
+| Banking | 9 | 0 | 9 | 0 | 0 | 1 | 0 |
+| Health | 10 | 3 | 10 | 3 | 3 | 0 | 6 |
+| E-commerce | 10 | 4 | 10 | 2 | 4 | 0 | 9 |
+| Education | 10 | 5 | 10 | 4 | 5 | 1 | 3 |
+| **All** | 49 | 12 | **47** (14 none, 33 weak) | 9 | 14 | 4 | 24 (11 on login/session cookies) |
+
+Only 2 of 49 sites have a CSP that restricts scripts. Mixed active content on 2 sites; software
+versions announced by 2. Pilot sample: no sector claims until the 1,500-site run.
+
+---
+
+# 3. Script integrity (SRI) on login and payment pages
+
+A third-party script on a login or card page can read what is typed there. If its server is hacked, the
+page runs the changed code (British Airways 2018, Magecart). `integrity="sha384-..."` makes the browser
+refuse a changed file. PCI DSS v4 req. 6.4.3 asks payment pages to authorise and integrity-check every script.
+
+- The crawler records every `<script src>` tag with its `integrity` attribute, and marks a page as
+  sensitive if it has a password field, a card-number/CVV field, or a login/payment address. When choosing
+  subpages it puts one login-like link first.
+- For each third-party script tag (not the site's own domain, not a domain of the same company): has a
+  hash? does the hash match the file the browser received (sha256/384/512, browser rules)? was the tag in
+  the page HTML (could carry a hash) or added by another script (cannot: needs a script inventory instead)?
+- Findings: `SRI_SENSITIVE_PAGE` (medium), `SRI_PUBLIC_CDN` (low: a public CDN file without a hash, on any
+  page), `SRI_MISMATCH` (info: the browser refused the file).
+- Scans made before this check (the pilot) have no tags recorded and are shown as "not recorded", never as
+  "no problem".
+
+---
+
+# 4. Dead (dangling) third-party domains
+
+If a page still loads a script from a domain that has expired, whoever registers the domain next can serve
+their own code to every visitor (e.g. the 2024 polyfill.io case; many old analytics domains).
+
+- A host counts if every request to it failed with `net::ERR_NAME_NOT_RESOLVED` and it answered in no
+  visit (a single failure is a hiccup). Hosts of the site's own domain and IP addresses are skipped.
+- Registered or not: if another host of the same domain answered during the crawl, it is registered.
+  Otherwise it stays **unknown** unless the optional RDAP lookup is on (`TRACEMAP_RDAP=1`, off by default:
+  sends only the domain name to rdap.org; 404 = not registered; answers cached 7 days in
+  `data/raw/rdapcache/`; errors stay unknown, never "available").
+- Findings: `DANGLING_SCRIPT_DOMAIN` for scripts, stylesheets or frames (high if not registered, medium if
+  unknown, low if registered), `DANGLING_DOMAIN` for other files (medium / low).
+- Pilot: 2 of 49 sites (amazon.in: an ad-sync image host; byjus.com: API hosts), none for scripts.
+
+---
+
+# 5. Script changes between two scans (`tracemap diff`)
+
+PCI DSS v4 req. 11.6.1 asks payment pages to be alerted when their scripts or security headers change
+without approval. Skimming attacks are caught this way.
+
+```
+python -m tracemap diff <old scan id or folder> <new scan id or folder> [--json out.json] [--fail-on-alert]
+```
+
+- Only pages that both scans visited are compared, so a different choice of subpages is not reported as
+  new scripts.
+- Scripts are matched by host + path, with build hashes replaced by `*` (`app.3f2a91c0.js` and
+  `app.77b0e1d2.js` are the same script, changed). A script counts as changed only if none of the bodies
+  recorded in one scan appears in the other (rotating ad code or A/B tests are not changes).
+- Inline scripts are counted but not compared (they carry per-visit tokens).
+- Watched headers: CSP (and report-only), HSTS, X-Frame-Options, nosniff, Referrer-Policy,
+  Permissions-Policy; CSP nonces are normalised (new on every response by design).
+- Alerts: a third-party script added or changed on a login/payment page; any new third-party script
+  domain; CSP or HSTS added, changed or removed. `--fail-on-alert` exits with code 2 (for scheduled
+  monitoring). The UI's Security tab shows the same comparison against any earlier scan of the site.
+- Real data: Flipkart scanned 30 minutes apart showed one changed script (Google's gtag file, which is
+  rebuilt per request) and, before nonces were normalised, a false "CSP changed" alert; that is now
+  fixed and tested. Third-party tag files that change on every load will show as "changed": the size
+  difference is shown so a reviewer can judge.
