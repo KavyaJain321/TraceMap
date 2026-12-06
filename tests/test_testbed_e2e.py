@@ -95,6 +95,17 @@ def test_vulnerable_library_ground_truth(shop_result):
     assert res.summary.vulnerable_libraries == 1
 
 
+def test_security_headers_ground_truth(shop_result):
+    res, _ = shop_result
+    got = {c.check: c.status for c in res.security.headers}
+    assert got == GT["shop.localhost"]["headers"]
+    codes = {f.code for f in res.findings}
+    assert set(GT["shop.localhost"]["header_findings"]) <= codes
+    assert not {"HTTPS_MISSING", "MIXED_CONTENT"} & codes  # local test site: not graded on HTTPS
+    cookie = next(c for c in res.security.headers if c.check == "cookies")
+    assert "shop_session" in cookie.detail and cookie.cwe == "CWE-1004"
+
+
 def test_cookie_sync_edge(shop_result):
     res, _ = shop_result
     shared = {(e.a, e.b) for e in res.graph.edges if e.kind == "shared_id" and e.confidence >= 0.8}
@@ -117,6 +128,10 @@ def test_clean_site_is_clean(testbed, classifier, tmp_path):
     assert res.status == "done"
     assert [p for p in res.parties if not p.first_party] == []
     assert res.leaks.fields and not [e for e in res.leaks.leaks if not e.first_party]
+    # negative control for the header checks: a well-configured site gets no security findings
+    assert {c.check: c.status for c in res.security.headers} == GT["clean.localhost"]["headers"]
+    assert not [f for f in res.findings if f.code in ("SECURITY_HEADERS", "COOKIE_FLAGS", "REFERRER_LEAK", "SERVER_VERSION",
+                                                      "VULNERABLE_LIBRARY", "HTTPS_MISSING", "MIXED_CONTENT")]
 
 
 def test_blocked_site_detected(testbed, classifier, tmp_path):

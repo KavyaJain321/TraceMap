@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from .contracts import (CrawlRecord, DetectedParty, Finding, LeakReport, LibraryUse, RiskyScript, ScanSummary,
-                        SiteGraph)
+                        SecurityChecks, SiteGraph)
 
 FLAG_TEXT = {
     "canvas_fp": "drew hidden text on a canvas and read it back (canvas fingerprinting)",
@@ -51,8 +51,8 @@ def _enc(e: str) -> str:
 
 
 def build_findings(record: CrawlRecord, parties: list[DetectedParty], scripts: list[RiskyScript],
-                   leaks: LeakReport, graph: SiteGraph, libraries: list[LibraryUse] | None = None
-                   ) -> tuple[list[Finding], ScanSummary]:
+                   leaks: LeakReport, graph: SiteGraph, libraries: list[LibraryUse] | None = None,
+                   security: SecurityChecks | None = None) -> tuple[list[Finding], ScanSummary]:
     site = record.site
     out: list[Finding] = []
     third = [p for p in parties if not p.first_party]
@@ -185,6 +185,9 @@ def build_findings(record: CrawlRecord, parties: list[DetectedParty], scripts: l
     for u in vulnerable:
         out.append(_library_finding(u))
 
+    if security is not None:
+        out.extend(security_findings(security))
+
     order = {"high": 0, "medium": 1, "low": 2, "info": 3}
     out.sort(key=lambda f: order[f.severity])
 
@@ -237,3 +240,42 @@ def _library_finding(u: LibraryUse) -> Finding:
                 "library, and some advisories only apply when the library runs on a server. Script: "
               + (u.scripts[0] if u.scripts else "?"))
     return Finding(severity=sev, code="VULNERABLE_LIBRARY", title=title, detail=detail)
+
+
+HEADER_NAME = {"hsts": "HSTS", "csp": "Content-Security-Policy", "clickjacking": "clickjacking protection",
+               "nosniff": "X-Content-Type-Options", "cookies": "cookie flags"}
+
+
+def security_findings(sec: SecurityChecks) -> list[Finding]:
+    """Findings from the passive security checks. Weaknesses carry CWE/OWASP labels, not CVSS."""
+    out: list[Finding] = []
+    by = {c.check: c for c in sec.headers}
+
+    def tag(c) -> str:
+        return " ".join(x for x in (f"[{c.cwe}]" if c.cwe else "", f"[OWASP {c.owasp.split()[0]}]" if c.owasp else "") if x)
+
+    if (c := by.get("https")) and c.status == "fail":
+        out.append(Finding(severity="medium", code="HTTPS_MISSING", title="The site is served over plain HTTP, not HTTPS.",
+                           detail=c.detail + " " + tag(c), request_ids=c.request_ids))
+    if (c := by.get("mixed_content")) and c.status == "fail":
+        out.append(Finding(severity="medium", code="MIXED_CONTENT", title="Scripts or data are loaded over plain HTTP on this HTTPS site.",
+                           detail=c.detail + " " + tag(c), request_ids=c.request_ids))
+    if (c := by.get("cookies")) and c.status == "fail":
+        out.append(Finding(severity="medium", code="COOKIE_FLAGS", title="The site's login/session cookies are not fully protected.",
+                           detail=c.detail + ". Without HttpOnly a script can read them; without Secure they can travel over plain HTTP. " + tag(c),
+                           request_ids=c.request_ids))
+    if (c := by.get("referrer_policy")) and c.status == "fail":
+        out.append(Finding(severity="medium", code="REFERRER_LEAK", title="The site tells browsers to send its full page addresses to third parties.",
+                           detail=c.detail + " " + tag(c), request_ids=c.request_ids))
+    weak = [c for c in sec.headers if c.check in HEADER_NAME and c.status in ("fail", "warn")
+            and not (c.check == "cookies" and c.status == "fail")]
+    if weak:
+        out.append(Finding(severity="low", code="SECURITY_HEADERS",
+                           title="Missing or weak browser protections: " + ", ".join(HEADER_NAME[c.check] for c in weak) + ".",
+                           detail=" ".join(f"{HEADER_NAME[c.check]}: {c.detail} {tag(c)}." for c in weak),
+                           request_ids=weak[0].request_ids))
+    if (c := by.get("server_disclosure")) and c.status == "info":
+        out.append(Finding(severity="info", code="SERVER_VERSION", title="The server announces its software versions.",
+                           detail=c.detail + ". Attackers use this to pick exploits; it is not a vulnerability by itself. " + tag(c),
+                           request_ids=c.request_ids))
+    return out

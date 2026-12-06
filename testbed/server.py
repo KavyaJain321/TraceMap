@@ -30,6 +30,22 @@ DEFAULT_PORT = 8765
 GIF = base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")
 
 
+# Planted header weaknesses (ground truth for tracemap/security/headers.py; see ground_truth.json).
+# Report-only CSP so the shop's planted trackers keep working exactly as before.
+SHOP_HEADERS = {
+    "Content-Security-Policy-Report-Only": "default-src 'self'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "unsafe-url",
+    "Server": "IndiShop/1.4.2",
+}
+# The clean site is configured well: every graded header passes.
+CLEAN_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
+
+
 def make_app(port: int) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     base = lambda host: f"http://{host}.localhost:{port}"  # noqa: E731
@@ -171,7 +187,10 @@ document.querySelector('input').addEventListener('change',function(e){{
 
         if name == "shop":
             if p in shop_pages:
-                return HTMLResponse(shop_page(*shop_pages[p]))
+                r = HTMLResponse(shop_page(*shop_pages[p]), headers=SHOP_HEADERS)
+                if p == "/":
+                    r.headers.append("set-cookie", "shop_session=s3ss10n; Path=/")  # no HttpOnly: planted weakness
+                return r
             if p == "/static/app.js":
                 return js(first_party_js)
             # stand-ins carrying real version banners (not the real libraries): ground truth for the
@@ -187,7 +206,7 @@ document.querySelector('input').addEventListener('change',function(e){{
                 return Response(b"%PDF-1.4", media_type="application/pdf")
         elif name == "clean":
             if p in clean_pages:
-                return HTMLResponse(f"<!doctype html><title>Clean</title>{clean_pages[p]}")
+                return HTMLResponse(f"<!doctype html><title>Clean</title>{clean_pages[p]}", headers=CLEAN_HEADERS)
         elif name == "blocked":
             return HTMLResponse(blocked_html, status_code=403)
         elif name == "adnet-a":

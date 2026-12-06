@@ -87,6 +87,15 @@ class APICall(_M):
     page_index: int = 0
 
 
+class ScriptTag(_M):
+    """A <script src> or stylesheet <link> in the page's HTML, with its integrity attribute (SRI)."""
+
+    src: str
+    kind: Literal["script", "style"] = "script"
+    integrity: str | None = None
+    crossorigin: str | None = None
+
+
 class PageVisit(_M):
     index: int
     url: str
@@ -98,6 +107,8 @@ class PageVisit(_M):
     title: str | None = None
     screenshot_sha256: str | None = None
     load_ms: int | None = None
+    script_tags: list[ScriptTag] | None = None  # None = not recorded (scans before 6 Dec 2026)
+    sensitive: list[str] | None = None  # password_field | payment_field | login_url (None = not recorded)
 
 
 class ConsentInfo(_M):
@@ -203,6 +214,49 @@ class LibraryUse(_M):
     notes: list[LibraryVuln] = Field(default_factory=list)  # end-of-life notices and bug reports without an id
     end_of_life: bool = False
     fixed_in: str | None = None  # lowest version that fixes every listed advisory
+
+
+class HeaderCheck(_M):
+    """One security-header / transport check on the landing page (MDN-Observatory-style)."""
+
+    check: str  # https | hsts | csp | clickjacking | nosniff | referrer_policy | cookies | mixed_content | server_disclosure
+    status: Literal["pass", "warn", "fail", "info", "n/a"]
+    detail: str = ""
+    cwe: str | None = None
+    owasp: str | None = None
+    request_ids: list[str] = Field(default_factory=list)
+
+
+class SriIssue(_M):
+    """A third-party script on a page, and whether it carries a Subresource Integrity hash."""
+
+    page_url: str
+    sensitive: list[str] = Field(default_factory=list)
+    src: str
+    domain: str
+    has_integrity: bool = False
+    integrity_matches: bool | None = None  # checked against the stored file when we have it
+
+
+class DanglingDomain(_M):
+    """A script/resource domain the page tried to load that does not resolve (possible takeover)."""
+
+    domain: str
+    hosts: list[str] = Field(default_factory=list)
+    urls: list[str] = Field(default_factory=list)
+    resource_types: list[str] = Field(default_factory=list)
+    error: str = ""
+    registered: bool | None = None  # from RDAP when looked up; None = not checked
+    rdap_status: str | None = None
+    request_ids: list[str] = Field(default_factory=list)
+
+
+class SecurityChecks(_M):
+    page_url: str | None = None
+    headers: list[HeaderCheck] = Field(default_factory=list)
+    sri: list[SriIssue] = Field(default_factory=list)
+    sri_recorded: bool = False
+    dangling: list[DanglingDomain] = Field(default_factory=list)
 
 
 # --------------------------------------------------------------------------- Stage 3: ID-flow graph
@@ -340,6 +394,7 @@ class ScanResult(_M):
     parties: list[DetectedParty] = Field(default_factory=list)
     risky_scripts: list[RiskyScript] = Field(default_factory=list)
     libraries: list[LibraryUse] = Field(default_factory=list)
+    security: SecurityChecks = Field(default_factory=SecurityChecks)
     leaks: LeakReport = Field(default_factory=LeakReport)
     graph: SiteGraph = Field(default_factory=SiteGraph)
     risk: RiskResult | None = None

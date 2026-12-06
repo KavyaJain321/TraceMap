@@ -14,7 +14,7 @@ from .detect.behaviour import risky_scripts
 from .detect.classify import Classifier, default_classifier
 from .findings import build_findings
 from .leak.tracer import match_leaks, run_leak_test
-from .security import check_libraries
+from .security import check_libraries, run_security_checks
 from .storage import Store
 from .util.domains import etld1, is_local_test_site
 
@@ -39,12 +39,16 @@ async def analyze(record: CrawlRecord, report: LeakReport, result: ScanResult, c
     nv = sum(bool(u.vulns) for u in libraries)
     await emit(progress, "security", f"{len(libraries)} JavaScript librar{'y' if len(libraries) == 1 else 'ies'} identified, "
                                      f"{nv} with published vulnerabilities", pct=96)
-    findings, summary = build_findings(record, parties, scripts, report, graph, libraries)
+    security = await asyncio.to_thread(run_security_checks, record, parties, store.get_blob if store else None)
+    weak = sum(c.status in ("fail", "warn") for c in security.headers)
+    await emit(progress, "security", f"Security headers: {weak} weak or missing", pct=97)
+    findings, summary = build_findings(record, parties, scripts, report, graph, libraries, security)
     a = record.visit("A") or (record.visits[0] if record.visits else None)
     result.site = record.site
     result.screenshot_sha256 = a.pages[0].screenshot_sha256 if a and a.pages else None
     result.parties, result.risky_scripts, result.leaks, result.graph = parties, scripts, report, graph
     result.libraries = libraries
+    result.security = security
     result.findings, result.summary = findings, summary
     return result
 

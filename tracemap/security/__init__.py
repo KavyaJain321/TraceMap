@@ -9,9 +9,10 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Callable
 
-from ..contracts import CrawlRecord, LibraryUse, LibraryVuln
+from ..contracts import CrawlRecord, DetectedParty, LibraryUse, LibraryVuln, SecurityChecks
 from ..util.domains import etld1
 from . import vulndb
+from .headers import check_headers, landing_document
 from .libraries import compare, detect, load_repository, vulnerabilities
 
 
@@ -92,3 +93,11 @@ def _enrich(vulns: list[LibraryVuln], online: bool) -> None:
             e = scores.get(cve) or {}
             if e.get("epss") is not None and (v.epss is None or e["epss"] > v.epss):
                 v.epss, v.epss_percentile = e["epss"], e.get("percentile")
+
+
+def run_security_checks(record: CrawlRecord, parties: list[DetectedParty] | None = None,
+                        get_blob: Callable[[str], bytes | None] | None = None) -> SecurityChecks:
+    """All passive page-level checks: headers/transport (more are added below as they are built)."""
+    v = record.visit("A") or (record.visits[0] if record.visits else None)
+    doc = landing_document(v) if v else None
+    return SecurityChecks(page_url=doc.url if doc else None, headers=check_headers(record))

@@ -70,11 +70,39 @@
         "version": "5.3.3",
         "vulnerable": false
       }
+    ],
+    "headers": {
+      "https": "n/a",
+      "hsts": "n/a",
+      "csp": "warn",
+      "clickjacking": "fail",
+      "nosniff": "pass",
+      "referrer_policy": "fail",
+      "cookies": "fail",
+      "mixed_content": "n/a",
+      "server_disclosure": "info"
+    },
+    "header_findings": [
+      "COOKIE_FLAGS",
+      "REFERRER_LEAK",
+      "SECURITY_HEADERS",
+      "SERVER_VERSION"
     ]
   },
   "clean.localhost": {
     "third_parties": [],
-    "leaks": []
+    "leaks": [],
+    "headers": {
+      "https": "n/a",
+      "hsts": "n/a",
+      "csp": "pass",
+      "clickjacking": "pass",
+      "nosniff": "pass",
+      "referrer_policy": "pass",
+      "cookies": "pass",
+      "mixed_content": "n/a",
+      "server_disclosure": "pass"
+    }
   },
   "blocked.localhost": {
     "blocked": true
