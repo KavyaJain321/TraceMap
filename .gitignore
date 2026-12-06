@@ -28,3 +28,7 @@ data/lists/nc-sa/
 # Raw downloads (fetch with python -m tracemap corpus fetch / security fetch)
 data/raw/
 tools/retire/
+
+# Edge labelling sheets: tracker request URLs from the crawler's throwaway profiles.
+# The repo is public; share these inside the team only (docs/edge_labelling.md).
+data/labels/edges/

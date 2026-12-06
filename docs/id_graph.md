@@ -1,7 +1,7 @@
 # Corpus-level ID-sharing graph (step 6b)
 
 ```
-python -m tracemap graph --run var/pilot/pilot_50_full [--min-conf 0.5] [--seeds 100] [--nulls 100] [--cross-owner-only]
+python -m tracemap graph --run var/pilot/pilot_50_full [--min-conf 0.5] [--seeds 100] [--nulls 100] [--cross-owner-only] [--jackknife]
 ```
 
 The command writes three files to the run folder:
@@ -33,6 +33,7 @@ Code: `tracemap/collusion/corpus_graph.py`. Tests: `tests/test_corpus_graph.py`.
 | Are the clusters stable? | mean pairwise ARI between the 100 runs; consensus partition = pairs placed together in at least half of the runs | seed-stability ARI, consensus communities |
 | Is the clustering more than chance? | configuration-model null: 100 degree-preserving rewirings (10 double-edge swaps per link), same method on each (best of 10 seeds). Done on the unweighted graph: moving site counts onto random links would let a few heavy links decide Q | z-score, one-sided p |
 | Are the clusters just companies? | NMI and ARI between the consensus communities and the ownership partition (domains of one owner = one group; unknown owner = its own group), on all domains and on domains with a known owner | NMI, ARI, share of links between different companies |
+| Does one site drive the result? | `--jackknife`: drop each site that adds a link, rebuild the graph and rerun the analysis (20 seeds, 30 nulls per run) | links touching each site; min–max of Q, z, NMI, ARI and cross-company share |
 
 **How to read NMI against ownership:**
 - Near 1: identifiers mostly stay inside one company's domains.
@@ -41,19 +42,68 @@ Code: `tracemap/collusion/corpus_graph.py`. Tests: `tests/test_corpus_graph.py`.
 
 NMI is high when there are many small groups even if they do not match well, so also read the ARI.
 
-## Smoke run on the first pilot (quick scans, not for the paper)
+## Results on the full pilot re-scan (6 Dec 2026)
 
-The first pilot used quick scans with a single profile, so every edge is unconfirmed (confidence
-0.3–0.4). This run used `--min-conf 0.3` and only shows that the method works end to end. It took
-about 10 seconds.
+Run: `pilot_50_full`. All 50 sites completed (AJIO bot-blocked us). Each site was scanned with
+profiles A, B and A2 on the landing page plus 4 inner pages, with no cookie choice made. This is a
+convenience sample of 10 sites per sector, so read the numbers as a check of the method, not as
+study findings. The edges use the fixed rule (confidence ≥ 0.5, which means the value passed the
+A/B/A2 test); the edge model is not trained yet. `python -m tracemap graph --jackknife` takes about
+25 seconds.
 
-- **Size:** 94 domains and 308 links; 47 links (15%) are inside one company.
-- **Hubs:** google.com, doubleclick.net, google.co.in, facebook.com, google-analytics.com.
-- **Communities:** Leiden (graspologic-native 1.3.1), Q = 0.29; 17 communities; seed-stability ARI 0.90. The Louvain fallback gives almost the same: Q 0.29, ARI 0.93.
-- **Null model:** unweighted Q = 0.317 against 0.264 ± 0.006 for the rewired graphs (z = 8.3,
-  p = 0.01; 0.01 is the smallest p-value 100 rewirings can show).
-- **Ownership:** NMI 0.68–0.69 but ARI 0.11–0.13. The largest community mixes Google with Pinterest,
-  Amazon and MoEngage; another mixes Twitter, Microsoft, WebEngage and Cloudflare.
+- **Size:** 63 domains and 167 links in 8 connected parts. 20 links (12%) are inside one company.
+  The links come from 34 of the 50 sites:
+  - 27 sites add links between different companies, and none of them is a government site;
+  - 7 sites add only same-company links. Two of these are government sites: MyGov (Human
+    Security's two domains) and IRCTC.
+- **Hubs:** doubleclick.net (degree 23, 82 site-links), google.com (16, 71), adnxs.com (14), then
+  a block of ad exchanges with degree 12 (Rubicon, Index Exchange, Teads, Taboola, GENIEE, MicroAd and
+  others), then facebook.com (11, 32).
+- **Communities:** Leiden, Q = 0.58 (mean of 100 seeds 0.58). There are 13 communities, both in
+  the best run and in the consensus. Seed-stability ARI is 0.98.
+  - an ad-exchange / header-bidding group: Xandr, Rubicon, Taboola, Teads, GENIEE and others;
+  - a Google group, which also contains VWO, AppDynamics and two sites' own CDNs;
+  - an Adobe / data-broker group: demdex, Bombora, TransUnion (agkn), eyeota, Lotame (crwdcntrl),
+    Comscore;
+  - a Facebook / Segment / Amplitude group;
+  - CleverTap with Akamai mPulse;
+  - Microsoft (Bing, Clarity) with New Relic.
+- **Null model:** unweighted Q = 0.535 against 0.315 ± 0.009 for 100 rewired graphs, so z = 24.6
+  and p = 0.01. 0.01 is the smallest p-value 100 rewirings can show.
+- **Ownership:**
+  - On the 55 domains with a known owner, NMI is 0.77 and ARI 0.27. On all domains, NMI is 0.74 and
+    ARI 0.19.
+  - 88% of links join two different companies.
+  - The communities are clearly not just companies: most join several owners. This matches the
+    pattern Bashir & Wilson (2018) describe.
+- **Without same-company links** (`--cross-owner-only`): 53 domains and 147 links. Q is 0.55 and
+  z is 21.6. NMI against ownership is 0.60, and ARI is 0.01, which is chance level.
+- **One site dominates (`--jackknife`):** 90 of the 167 links (54%) involve nykaa.com, where one
+  identifier reached a dozen ad exchanges. The next sites are unacademy.com (15 links), pharmeasy.in
+  (14), careers360.com (13) and croma.com (13). Dropping any one site keeps the conclusions:
 
-The numbers for the paper come from the full re-scan (`pilot_50_full`, A/B/A2 profiles) and later
-the study corpus.
+  | Measure | Range |
+  |---|---|
+  | Q | 0.50–0.59 |
+  | z | 11.5–31.3 |
+  | NMI (known owner) | 0.74–0.77 |
+  | ARI (known owner) | 0.22–0.29 |
+  | Cross-company share | 0.80–0.89 |
+
+  Without Nykaa, the graph has 95 links and z = 11.5. The study corpus should report this check as
+  well.
+- **The A/B/A2 test matters:**
+  - The quick first pilot (one profile, every repeated value counted) had 480 shared-ID edges on 38
+    sites.
+  - The full re-scan keeps 192 edges on 27 sites.
+  - The 300 hand labels will show how many of the rejected values were real identifiers.
+
+Re-run the graph once the edge model is trained.
+
+## Smoke run on the first pilot (quick scans; superseded)
+
+The first pilot used quick scans with one profile, so every edge was unconfirmed. That run used
+`--min-conf 0.3` and showed that the method works end to end:
+- 94 domains and 308 links;
+- Leiden Q 0.29, 17 communities, z 8.3;
+- NMI 0.68 and ARI 0.11 against ownership.

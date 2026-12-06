@@ -137,6 +137,7 @@ def main() -> None:
     gr.add_argument("--seeds", type=int, default=100, help="community-detection runs")
     gr.add_argument("--nulls", type=int, default=100, help="degree-preserving rewired graphs")
     gr.add_argument("--cross-owner-only", action="store_true", help="leave out links inside one company")
+    gr.add_argument("--jackknife", action="store_true", help="leave-one-site-out sensitivity check (slower)")
     gr.set_defaults(fn=lambda a: __import__("tracemap.collusion.corpus_graph", fromlist=["main"]).main(a))
 
     args = ap.parse_args()

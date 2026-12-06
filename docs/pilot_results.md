@@ -43,3 +43,29 @@ Operational lessons:
   timeouts on every in-page call and a per-scan budget.
 - SBI moved to `sbi.bank.in` (RBI `.bank.in` migration): the study corpus must track new bank domains.
 - Only 1 of 50 sites showed a bot check to a passive, non-evasive browser.
+
+## Full re-scan with A/B/A2 profiles (6 Dec 2026)
+
+**Run:** `python -m tracemap pilot data/corpus/pilot_50.csv --name pilot_50_full --no-leak`. The
+scan was still passive. Each site got the landing page plus 4 inner pages, each loaded with
+profiles A, B and A2 for the shared-ID test. The raw rows are in
+`var/pilot/pilot_50_full/results.csv`.
+
+**Time:** the whole run took 108 minutes. The median site took 131 s, and the slowest median was
+157 s (e-commerce).
+
+| | Completed | Median tracking domains | Max | Cookie banner | Sites with cross-company ID links |
+|---|---|---|---|---|---|
+| Government | 10 | 2 | 13 (MyGov) | 2 | 0 |
+| Banking | 10 | 10 | 24 (Axis Bank) | 4 | 4 |
+| Health | 10 | 15 | 22 (Practo) | 1 | 9 |
+| E-commerce | 9 (AJIO blocked us) | 20 | 61 (Nykaa) | 2 | 6 |
+| Education | 10 | 16.5 | 20 (BYJU'S) | 0 | 8 |
+| **All** | 49 | 13 | | 9 of 49 | 27 of 49 |
+
+- **More tracking domains than the quick run:** e-commerce went from a median of 15 to 20, and
+  Nykaa from 42 to 61. The cause is the extra inner pages.
+- **The A/B/A2 test cuts ID links sharply:** the quick run counted 480 shared-ID edges on 38 sites;
+  this run keeps 192 edges on 27 sites.
+- **Follow-up work:** the corpus-level graph from this run is in `docs/id_graph.md`, and the
+  300-edge labelling sheet in `docs/edge_labelling.md`.

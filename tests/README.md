@@ -1,6 +1,6 @@
 # TraceMap test suite
 
-187 tests. Two kinds:
+188 tests. Two kinds:
 
 | Kind | Marker | Needs | Time | Run with |
 |---|---|---|---|---|
@@ -55,7 +55,7 @@ in `test_testbed_e2e.py`, and add a negative control.
 | `test_security_diff.py` | 15 | script keys (build hashes), unchanged/changed/added/removed, alerts on login pages, same-owner domains, only common pages compared, rotating bodies, header changes and CSP nonces, CLI with `--json` and `--fail-on-alert` |
 | `test_validate_retire.py` | 5 | retire.js comparison: export (one copy per body, original names), retire.js output parsing (Windows paths), agreement counts, disagreement listing, kappa |
 | `test_edges.py` | 17 | ID-edge candidates from synthetic A/B/A2 records (confirmed and the three rejected outcomes), model features, stratified sampling (reproducible, weights, per-value cap), coder sheets hide TraceMap's verdict, Cohen's kappa and adjudication, logistic regression (signs, calibration, L2), Brier/log loss/AUC/reliability, site-grouped folds, training end to end and the graph using the model |
-| `test_corpus_graph.py` | 11 | corpus graph from scan results (own site and own-company domains left out, confidence threshold, site counts), ownership partition, NMI/ARI, planted two-group graph found and stable, disconnected communities split, Leiden and the Louvain fallback both find the planted groups, consensus, rewiring keeps degrees, null-model z high for planted structure and near 0 for a random graph |
+| `test_corpus_graph.py` | 12 | corpus graph from scan results (own site and own-company domains left out, confidence threshold, site counts), ownership partition, NMI/ARI, planted two-group graph found and stable, disconnected communities split, Leiden and the Louvain fallback both find the planted groups, consensus, rewiring keeps degrees, null-model z high for planted structure and near 0 for a random graph, leave-one-site-out finds a site that drives the graph |
 | `test_api.py` | 12 | SSRF guard, listing, proof lookup, path traversal, event replay, site filter, diff endpoint |
 | `test_report.py` | 1 | pilot report |
 | `test_testbed_e2e.py` | 13 | full scans of the testbed against the ground truth above |

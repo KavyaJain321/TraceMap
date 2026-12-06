@@ -45,6 +45,25 @@ All candidates come from the full pilot re-scan, which uses profiles A, B and A2
   results can be scaled back to all candidates.
 - **Seed:** 20261206, so the sample can be reproduced.
 
+**The real sheet (6 Dec 2026, from `pilot_50_full`).** There are 9,835 candidate edges from 46
+sites; 300 rows were sampled from 46 sites. No candidate is "single profile", because every site was
+scanned with A, B and A2.
+
+| Stratum | Candidates | Rows |
+|---|---|---|
+| confirmed / sent | 557 | 100 |
+| confirmed / stored only | 9 | 8 |
+| passed, no B comparison / sent | 178 | 45 |
+| passed, no B comparison / stored only | 3 | 3 |
+| rejected / sent | 9,043 | 99 |
+| rejected / stored only | 45 | 45 |
+
+The rows are spread across sites, but some sites supply more than others:
+- simplilearn.com supplies 32 rows; Nykaa 17; Unacademy and Myntra 14 each.
+- No site supplies more than 11% of the rows.
+
+Generating the sheet takes under a minute.
+
 ## Rules for coders
 
 **Label on your own.** Do not discuss rows with the other coder until you have both finished. The

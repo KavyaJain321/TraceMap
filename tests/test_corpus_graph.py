@@ -140,3 +140,21 @@ def test_empty_graph():
     a = cg.analyse(nx.Graph(), seeds=3, nulls=3)
     assert a["nodes"] == 0 and "q_best" not in a
     assert "0 domains" in cg.report_md(a, 0.5)
+
+
+def test_jackknife_finds_a_site_that_drives_the_graph():
+    owners = {"g-ads.com": "G", "g-an.com": "G", "fb.com": "F"}
+    clique = ["x1.com", "x2.com", "x3.com", "x4.com", "x5.com"]
+    big = _res("big.in", [(a, b, 0.9, False) for i, a in enumerate(clique) for b in clique[i + 1:]], owners)
+    small = [_res(f"s{i}.in", [("g-ads.com", "g-an.com", 0.9, True), ("fb.com", "g-ads.com", 0.8, False)], owners)
+             for i in range(3)]
+    j = cg.jackknife([big] + small, seeds=3, nulls=3)
+    assert j["edges"] == 12 and j["sites_with_links"] == 4
+    assert j["top_sites"][0] == {"site": "big.in", "links_touched": 10, "share": round(10 / 12, 3)}
+    drop_big = next(r for r in j["runs"] if r["left_out"] == "big.in")
+    assert drop_big["edges"] == 2 and drop_big["cross_owner_edge_share"] == 0.5
+    assert all(r["edges"] == 12 for r in j["runs"] if r["left_out"] != "big.in")  # small sites share their links
+    assert j["ranges"]["cross_owner_edge_share"] == [0.5, round(11 / 12, 3)]
+    md = cg.jackknife_md(j)
+    assert "big.in 10 (83%)" in md and "Leave-one-site-out" in md
+    assert "no links" in cg.jackknife_md(cg.jackknife([], seeds=1, nulls=1))

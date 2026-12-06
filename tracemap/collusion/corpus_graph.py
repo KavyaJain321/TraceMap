@@ -261,6 +261,46 @@ def _r(x: float | None, nd: int = 3) -> float | None:
     return None if x is None else round(x, nd)
 
 
+_JK_KEYS = ("q_best", "nmi_vs_ownership_known_owner", "ari_vs_ownership_known_owner", "cross_owner_edge_share")
+
+
+def jackknife(results: list[ScanResult], min_conf: float = 0.5, cross_owner_only: bool = False,
+              seeds: int = 20, nulls: int = 30, seed: int = 20261206) -> dict:
+    """Leave-one-site-out: does any single site drive the results?
+
+    For every site that adds at least one link, rebuild the graph without it and re-run the analysis
+    (fewer seeds and nulls than the main run, to keep it fast). Reports how many links each site touches
+    and the min/max of Q, null-model z, NMI/ARI vs ownership and cross-company share over the runs."""
+    g = corpus_graph(results, min_conf=min_conf, cross_owner_only=cross_owner_only)
+    touch = Counter(s for _, _, d in g.edges(data=True) for s in d["sites"])
+    runs = []
+    for site in sorted(touch, key=lambda s: (-touch[s], s)):
+        h = corpus_graph([r for r in results if r.site != site], min_conf=min_conf, cross_owner_only=cross_owner_only)
+        a = analyse(h, seeds=seeds, nulls=nulls, seed=seed)
+        runs.append({"left_out": site, "links_touched": touch[site], "edges": a["edges"],
+                     "z": (a.get("null_model") or {}).get("z"), **{k: a.get(k) for k in _JK_KEYS}})
+    ranges = {}
+    for k in ("z",) + _JK_KEYS:
+        v = [r[k] for r in runs if r[k] is not None]
+        ranges[k] = [round(min(v), 3), round(max(v), 3)] if v else None
+    return {"edges": g.number_of_edges(), "sites_with_links": len(touch), "seeds": seeds, "nulls": nulls,
+            "top_sites": [{"site": s, "links_touched": n, "share": round(n / g.number_of_edges(), 3)}
+                          for s, n in touch.most_common(5)] if touch else [],
+            "ranges": ranges, "runs": runs}
+
+
+def jackknife_md(j: dict) -> str:
+    if not j["runs"]:
+        return "\nLeave-one-site-out: no links.\n"
+    top = ", ".join(f"{t['site']} {t['links_touched']} ({t['share']:.0%})" for t in j["top_sites"])
+    rg = j["ranges"]
+    fmt = lambda k: "n/a" if rg[k] is None else f"{rg[k][0]} to {rg[k][1]}"
+    return ("\nLeave-one-site-out (each of the " f"{j['sites_with_links']} sites with links dropped in turn; "
+            f"{j['seeds']} seeds, {j['nulls']} nulls per run). Links touching each site, largest: {top} of {j['edges']}. "
+            f"Ranges: Q {fmt('q_best')}; null-model z {fmt('z')}; NMI (known owner) {fmt('nmi_vs_ownership_known_owner')}; "
+            f"ARI (known owner) {fmt('ari_vs_ownership_known_owner')}; cross-company share {fmt('cross_owner_edge_share')}.\n")
+
+
 def report_md(a: dict, min_conf: float) -> str:
     lines = [f"Corpus ID-sharing graph (shared_id edges with confidence >= {min_conf}): {a['nodes']} domains, "
              f"{a['edges']} links, {a['components']} connected parts, density {a['density']}; "
@@ -305,6 +345,10 @@ def main(args) -> None:
     g = corpus_graph(results, min_conf=args.min_conf, cross_owner_only=args.cross_owner_only)
     a = analyse(g, seeds=args.seeds, nulls=args.nulls)
     a.update({"run": str(run), "sites": len(results), "min_conf": args.min_conf, "cross_owner_only": args.cross_owner_only})
+    md = report_md(a, args.min_conf)
+    if getattr(args, "jackknife", False):
+        a["jackknife"] = jackknife(results, args.min_conf, args.cross_owner_only)
+        md += jackknife_md(a["jackknife"])
     (run / "corpus_graph.json").write_text(json.dumps(a, indent=1), encoding="utf-8")
     h = g.copy()
     for _, _, d in h.edges(data=True):
@@ -312,7 +356,7 @@ def main(args) -> None:
     for n in h:
         h.nodes[n]["owner"] = h.nodes[n].get("owner") or ""
     nx.write_graphml(h, run / "corpus_graph.graphml")  # opens in Gephi / Cytoscape
-    (run / "corpus_graph.md").write_text(report_md(a, args.min_conf), encoding="utf-8")
+    (run / "corpus_graph.md").write_text(md, encoding="utf-8")
     print(f"{len(results)} sites")
-    print(report_md(a, args.min_conf))
+    print(md)
     print(f"saved {run / 'corpus_graph.json'}, .md, .graphml")

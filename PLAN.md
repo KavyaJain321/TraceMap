@@ -75,10 +75,11 @@ Status 6 Dec 2026. Items marked **(team)** need a person; the code side is done.
 - [x] **Validation against the official retire.js tool** (6 Dec 2026, pilot, 5,935 files): identical results when run the same way; same site verdict on all 49 sites (kappa 1.0); 6 TraceMap bugs found and fixed (`docs/security_checks.md`).
 - [ ] Repeat the retire.js comparison on the 100-site study sample once it is crawled.
 - [x] **Step 6a, ID-edge labelling sheet + edge model code** (6 Dec 2026): `python -m tracemap edges sheet|agree|train`; candidates include values the A/B/A2 test rejected; stratified sample of 300 (seed 20261206, sampling weights); sheets hide TraceMap's verdict; Cohen's kappa + adjudication; pure-Python L2 logistic regression, site-grouped CV, Brier/log loss/AUC/reliability diagram vs the fixed rule; graph uses the model once trained (`docs/edge_labelling.md`).
-- [ ] Generate the real 300-row sheet from the full pilot re-scan (`var/pilot/pilot_50_full`, A/B/A2 profiles).
+- [x] Real 300-row sheet generated from the full pilot re-scan (6 Dec 2026): 9,835 candidates from 46 sites, 300 rows; strata in `docs/edge_labelling.md`.
 - [ ] **(team)** Two coders label `data/labels/edges/sheet_coder1.csv` / `sheet_coder2.csv`; `edges agree`; settle disagreements; `edges train`.
 - [x] **Step 6b, corpus-level graph** (6 Dec 2026): `python -m tracemap graph`; hubs, communities (100 seeds, consensus, seed-stability ARI), configuration-model nulls (z-score), NMI/ARI vs ownership; GraphML export (`docs/id_graph.md`). Leiden via `graspologic-native` 1.3.1 (installed with team approval, 6 Dec 2026); networkx Louvain + connectivity split as fallback.
-- [ ] Run `graph` on `pilot_50_full` when the re-scan finishes; again after the edge model is trained.
+- [x] Full pilot re-scan done (6 Dec 2026, 50/50 completed, AJIO blocked; `docs/pilot_results.md`). Corpus graph on it: 63 domains, 167 links, Leiden Q 0.58, z 24.6 against rewired nulls, NMI 0.77 / ARI 0.27 vs ownership, 88% cross-company links; leave-one-site-out check (`--jackknife`) added because Nykaa touches 54% of links, conclusions hold (z 11.5-31.3) (`docs/id_graph.md`).
+- [ ] Re-run `graph --jackknife` after the edge model is trained.
 
 ## Evaluation (see PANEL_REVIEW.md B6)
 
