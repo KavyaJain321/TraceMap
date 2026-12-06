@@ -29,7 +29,7 @@ Code: `tracemap/collusion/corpus_graph.py`. Tests: `tests/test_corpus_graph.py`.
 | Question | Method | Reported as |
 |---|---|---|
 | Who are the hubs? | degree, weighted degree (sites), betweenness | top 15 table |
-| Does the graph form clusters? | Leiden with 100 seeds when `graspologic-native` is installed; otherwise networkx Louvain with every disconnected community split into its connected parts (the guarantee Leiden adds) | best and mean modularity Q, number of communities |
+| Does the graph form clusters? | Leiden (`graspologic-native`, a project dependency; its quality score equals networkx modularity, checked on the karate-club graph) with 100 seeds; otherwise networkx Louvain with every disconnected community split into its connected parts (the guarantee Leiden adds) | best and mean modularity Q, number of communities |
 | Are the clusters stable? | mean pairwise ARI between the 100 runs; consensus partition = pairs placed together in at least half of the runs | seed-stability ARI, consensus communities |
 | Is the clustering more than chance? | configuration-model null: 100 degree-preserving rewirings (10 double-edge swaps per link), same method on each (best of 10 seeds). Done on the unweighted graph: moving site counts onto random links would let a few heavy links decide Q | z-score, one-sided p |
 | Are the clusters just companies? | NMI and ARI between the consensus communities and the ownership partition (domains of one owner = one group; unknown owner = its own group), on all domains and on domains with a known owner | NMI, ARI, share of links between different companies |
@@ -49,10 +49,10 @@ about 10 seconds.
 
 - **Size:** 94 domains and 308 links; 47 links (15%) are inside one company.
 - **Hubs:** google.com, doubleclick.net, google.co.in, facebook.com, google-analytics.com.
-- **Communities:** Louvain fallback, Q = 0.29; 17 communities; seed-stability ARI 0.93.
-- **Null model:** unweighted Q = 0.315 against 0.264 ± 0.006 for the rewired graphs (z = 8.1,
+- **Communities:** Leiden (graspologic-native 1.3.1), Q = 0.29; 17 communities; seed-stability ARI 0.90. The Louvain fallback gives almost the same: Q 0.29, ARI 0.93.
+- **Null model:** unweighted Q = 0.317 against 0.264 ± 0.006 for the rewired graphs (z = 8.3,
   p = 0.01; 0.01 is the smallest p-value 100 rewirings can show).
-- **Ownership:** NMI 0.68 but ARI 0.10–0.12. The largest community mixes Google with Pinterest,
+- **Ownership:** NMI 0.68–0.69 but ARI 0.11–0.13. The largest community mixes Google with Pinterest,
   Amazon and MoEngage; another mixes Twitter, Microsoft, WebEngage and Cloudflare.
 
 The numbers for the paper come from the full re-scan (`pilot_50_full`, A/B/A2 profiles) and later

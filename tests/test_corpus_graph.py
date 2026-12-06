@@ -87,6 +87,19 @@ def test_detect_finds_planted_groups_and_splits_disconnected():
     assert set(cg.detect(lonely, 1)) == {"a", "b", "z"}
 
 
+@pytest.mark.parametrize("leiden", [True, False])
+def test_both_methods_find_the_planted_groups(monkeypatch, leiden):
+    if leiden and not cg._leiden_available():
+        pytest.skip("graspologic-native not installed")
+    monkeypatch.setattr(cg, "_leiden_available", lambda: leiden)
+    g = _two_clusters()
+    parts = [cg.detect(g, seed=s) for s in range(5)]
+    assert all(len(set(p.values())) == 2 and p["A1"] == p["A7"] != p["B4"] for p in parts)
+    assert cg.detect(g, 3) == cg.detect(g, 3)  # same seed, same result
+    a = cg.analyse(g, seeds=5, nulls=5)
+    assert a["method"].startswith("leiden" if leiden else "louvain")
+
+
 def test_consensus_keeps_pairs_seen_together_in_most_runs():
     runs = [{"a": 0, "b": 0, "c": 1}, {"a": 0, "b": 0, "c": 0}, {"a": 1, "b": 1, "c": 0}]
     p = cg.consensus(runs)
