@@ -54,6 +54,10 @@ def main(args) -> None:
     if args.command == "fetch":
         vulndb.fetch_feeds()
         return
+    if args.command in ("export", "validate"):
+        from .validate_retire import main as validate_main
+        validate_main(args, Store(settings.data_dir))
+        return
     from ..measure.report import build_report
 
     store = Store(settings.data_dir)

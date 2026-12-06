@@ -107,8 +107,10 @@ def main() -> None:
     c.set_defaults(fn=lambda a: __import__("tracemap.measure.corpus", fromlist=["main"]).main(a))
 
     sec = sub.add_parser("security", help="JavaScript library / CVE check data and reports")
-    sec.add_argument("command", choices=["fetch", "report"])
-    sec.add_argument("--run", default="var/pilot/pilot_50", help="pilot/study run folder (report)")
+    sec.add_argument("command", choices=["fetch", "report", "export", "validate"],
+                     help="export/validate: compare the library check with the official retire.js tool")
+    sec.add_argument("--run", default="var/pilot/pilot_50", help="pilot/study run folder")
+    sec.add_argument("--retire-json", help="retire.js JSON output (validate)")
     sec.set_defaults(fn=lambda a: __import__("tracemap.security.report", fromlist=["main"]).main(a))
 
     d = sub.add_parser("diff", help="script/header changes between two scans of one site (PCI DSS 6.4.3/11.6.1)")
