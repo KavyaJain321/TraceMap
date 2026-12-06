@@ -1,6 +1,6 @@
 # TraceMap test suite
 
-159 tests. Two kinds:
+185 tests. Two kinds:
 
 | Kind | Marker | Needs | Time | Run with |
 |---|---|---|---|---|
@@ -13,7 +13,8 @@
 
 * `conftest.py` turns off every online lookup: `TRACEMAP_VULN_LOOKUPS=0` (OSV.dev/FIRST.org; only the
   local cache in `data/raw/vulncache` is used) and `TRACEMAP_RDAP=0` (rdap.org; on by default outside
-  the tests). The RDAP tests use fake fetch functions instead.
+  the tests). The RDAP tests use fake fetch functions instead. `TRACEMAP_EDGE_MODEL=0` keeps the graph on
+  the fixed confidence rule even after an edge model has been trained locally.
 * The end-to-end tests scan only the local testbed (`testbed/server.py`, port 8766), which runs
   inside the test process. Its sites are `*.localhost` names. Its dead domain is `cdn.tm-gone.invalid`,
   which Chrome answers locally as "not found" (`--host-resolver-rules`, RFC 6761), so no DNS query
@@ -53,6 +54,8 @@ in `test_testbed_e2e.py`, and add a negative control.
 | `test_security_dangling.py` | 24 | which failures count, hiccups in another visit, own/IP hosts skipped, registration from other hosts, RDAP (registry 404, 404 from rdap.org itself, 200, errors, cache, reserved test names never sent, setting on by default and off in tests), finding severities |
 | `test_security_diff.py` | 15 | script keys (build hashes), unchanged/changed/added/removed, alerts on login pages, same-owner domains, only common pages compared, rotating bodies, header changes and CSP nonces, CLI with `--json` and `--fail-on-alert` |
 | `test_validate_retire.py` | 5 | retire.js comparison: export (one copy per body, original names), retire.js output parsing (Windows paths), agreement counts, disagreement listing, kappa |
+| `test_edges.py` | 17 | ID-edge candidates from synthetic A/B/A2 records (confirmed and the three rejected outcomes), model features, stratified sampling (reproducible, weights, per-value cap), coder sheets hide TraceMap's verdict, Cohen's kappa and adjudication, logistic regression (signs, calibration, L2), Brier/log loss/AUC/reliability, site-grouped folds, training end to end and the graph using the model |
+| `test_corpus_graph.py` | 9 | corpus graph from scan results (own site and own-company domains left out, confidence threshold, site counts), ownership partition, NMI/ARI, planted two-group graph found and stable, disconnected communities split, consensus, rewiring keeps degrees, null-model z high for planted structure and near 0 for a random graph |
 | `test_api.py` | 12 | SSRF guard, listing, proof lookup, path traversal, event replay, site filter, diff endpoint |
 | `test_report.py` | 1 | pilot report |
 | `test_testbed_e2e.py` | 13 | full scans of the testbed against the ground truth above |

@@ -74,6 +74,11 @@ Status 6 Dec 2026. Items marked **(team)** need a person; the code side is done.
 - [x] RDAP registration lookup for dead domains switched on (team decision, 6 Dec 2026); only the domain name is sent; registry 404 vs unsupported TLD told apart.
 - [x] **Validation against the official retire.js tool** (6 Dec 2026, pilot, 5,935 files): identical results when run the same way; same site verdict on all 49 sites (kappa 1.0); 6 TraceMap bugs found and fixed (`docs/security_checks.md`).
 - [ ] Repeat the retire.js comparison on the 100-site study sample once it is crawled.
+- [x] **Step 6a, ID-edge labelling sheet + edge model code** (6 Dec 2026): `python -m tracemap edges sheet|agree|train`; candidates include values the A/B/A2 test rejected; stratified sample of 300 (seed 20261206, sampling weights); sheets hide TraceMap's verdict; Cohen's kappa + adjudication; pure-Python L2 logistic regression, site-grouped CV, Brier/log loss/AUC/reliability diagram vs the fixed rule; graph uses the model once trained (`docs/edge_labelling.md`).
+- [ ] Generate the real 300-row sheet from the full pilot re-scan (`var/pilot/pilot_50_full`, A/B/A2 profiles).
+- [ ] **(team)** Two coders label `data/labels/edges/sheet_coder1.csv` / `sheet_coder2.csv`; `edges agree`; settle disagreements; `edges train`.
+- [x] **Step 6b, corpus-level graph** (6 Dec 2026): `python -m tracemap graph`; hubs, communities (100 seeds, consensus, seed-stability ARI), configuration-model nulls (z-score), NMI/ARI vs ownership; GraphML export (`docs/id_graph.md`). Uses networkx Louvain + connectivity split until `graspologic-native` (Leiden) is approved for install.
+- [ ] Run `graph` on `pilot_50_full` when the re-scan finishes; again after the edge model is trained.
 
 ## Evaluation (see PANEL_REVIEW.md B6)
 

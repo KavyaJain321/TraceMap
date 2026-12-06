@@ -97,7 +97,7 @@ def main(args) -> None:
     sites = load_sites(args.csv)
     if args.limit:
         sites = sites[: args.limit]
-    run_dir = settings.data_dir / "pilot" / Path(args.csv).stem
+    run_dir = settings.data_dir / "pilot" / (getattr(args, "name", None) or Path(args.csv).stem)
     run_dir.mkdir(parents=True, exist_ok=True)
     print(f"Pilot: {len(sites)} sites -> {run_dir}")
     rows = asyncio.run(run(sites, run_dir, "quick" if args.quick else "full", not args.no_leak, args.delay))

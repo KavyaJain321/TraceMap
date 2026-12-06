@@ -282,6 +282,7 @@ class CollusionEdge(_M):
     evidence_type: str | None = None  # url_param | path | cookie | post_body | redirect | referer
     shared_value_hash: str | None = None  # never the raw identifier
     confidence: float = 1.0
+    confidence_source: str | None = None  # shared_id only: "rule" (fixed values) | "model" (trained on hand labels)
     same_entity: bool = False
     count: int = 1
     request_ids: list[str] = Field(default_factory=list)

@@ -22,13 +22,14 @@ import networkx as nx
 
 from ..contracts import CollusionEdge, CrawlRecord, DetectedParty, GraphNode, SiteGraph
 from ..util.domains import etld1
+from .edge_model import current_model
 from .ids import find_ids
 
 CONF = {"confirmed": 0.8, "unconfirmed": 0.45, "single_profile": 0.3}
 CHANNEL_RANK = {"redirect": 0, "url_param": 1, "path": 2, "post_body": 3, "cookie": 4, "storage": 5, "cookie_jar": 6}
 
 
-def build_graph(record: CrawlRecord, parties: list[DetectedParty]) -> SiteGraph:
+def build_graph(record: CrawlRecord, parties: list[DetectedParty], model="auto") -> SiteGraph:
     site = record.site
     info = {p.domain: p for p in parties}
     edges: dict[tuple, CollusionEdge] = {}
@@ -64,7 +65,13 @@ def build_graph(record: CrawlRecord, parties: list[DetectedParty]) -> SiteGraph:
         if src_url and src_url.startswith("http"):
             add(etld1(src_url), dst, "loads", r.request_id, evidence_type="initiator")
 
-    # identifier sharing
+    # identifier sharing. Confidence: the trained edge model if one has been saved
+    # (data/models/edge_model.json, see measure/edge_labels.py), else the fixed rule CONF.
+    model = current_model() if model == "auto" else model
+    learned: dict[tuple, float] = {}
+    if model is not None:
+        from .candidates import candidates, features  # imports this module, so imported here
+        learned = {(c.a, c.b, c.value): model.proba(features(c)) for c in candidates(record, parties)}
     for idv in find_ids(record):
         holders = list(idv.holders)
         if len(holders) < 2:
@@ -77,7 +84,9 @@ def build_graph(record: CrawlRecord, parties: list[DetectedParty]) -> SiteGraph:
             ch = min((s.channel for s in idv.holders[a] + idv.holders[b]), key=lambda c: CHANNEL_RANK.get(c, 9))
             rids = [s.request_id for s in idv.holders[a] + idv.holders[b] if s.request_id][:10]
             key = tuple(sorted((a, b))) + ("shared_id", vhash)
-            add(a, b, "shared_id", None, evidence_type=ch, shared_value_hash=vhash, confidence=conf)
+            p = learned.get((a, b, idv.value))
+            add(a, b, "shared_id", None, evidence_type=ch, shared_value_hash=vhash,
+                confidence=round(p, 3) if p is not None else conf, confidence_source="model" if p is not None else "rule")
             edges[key].request_ids = rids
 
     # collapse shared_id edges per pair: keep the strongest value, count distinct values

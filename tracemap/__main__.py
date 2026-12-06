@@ -4,6 +4,7 @@
     python -m tracemap serve [--port 8000]
     python -m tracemap lists fetch
     python -m tracemap pilot data/corpus/pilot_50.csv
+    python -m tracemap edges sheet|agree|train
 """
 
 from __future__ import annotations
@@ -99,6 +100,7 @@ def main() -> None:
     p.add_argument("--no-leak", action="store_true")
     p.add_argument("--limit", type=int)
     p.add_argument("--delay", type=float, default=5.0, help="seconds between sites (politeness)")
+    p.add_argument("--name", help="run folder name under var/pilot (default: the CSV file name)")
     p.set_defaults(fn=lambda a: __import__("tracemap.measure.pilot", fromlist=["main"]).main(a))
 
     c = sub.add_parser("corpus", help="build the study corpus from the CrUX India list")
@@ -119,6 +121,23 @@ def main() -> None:
     d.add_argument("--json", help="also write the diff as JSON to this file")
     d.add_argument("--fail-on-alert", action="store_true", help="exit with code 2 if there are alerts (for scheduled monitoring)")
     d.set_defaults(fn=lambda a: __import__("tracemap.security.diff", fromlist=["main"]).main(a))
+
+    e = sub.add_parser("edges", help="hand labels for ID-sharing edges and the edge-confidence model")
+    e.add_argument("command", choices=["sheet", "agree", "train"],
+                   help="sheet: sample candidates into two coder sheets; agree: Cohen's kappa + adjudication; train: model")
+    e.add_argument("--run", default="var/pilot/pilot_50_full", help="pilot/study run folder (sheet)")
+    e.add_argument("--n", type=int, default=300, help="candidates to sample (sheet)")
+    e.add_argument("--out", default="data/labels/edges")
+    e.add_argument("--l2", type=float, default=1.0, help="L2 penalty (train)")
+    e.set_defaults(fn=lambda a: __import__("tracemap.measure.edge_labels", fromlist=["main"]).main(a))
+
+    gr = sub.add_parser("graph", help="corpus-level ID-sharing graph: communities, null models, NMI vs ownership")
+    gr.add_argument("--run", default="var/pilot/pilot_50_full", help="pilot/study run folder")
+    gr.add_argument("--min-conf", type=float, default=0.5, help="minimum shared_id edge confidence")
+    gr.add_argument("--seeds", type=int, default=100, help="community-detection runs")
+    gr.add_argument("--nulls", type=int, default=100, help="degree-preserving rewired graphs")
+    gr.add_argument("--cross-owner-only", action="store_true", help="leave out links inside one company")
+    gr.set_defaults(fn=lambda a: __import__("tracemap.collusion.corpus_graph", fromlist=["main"]).main(a))
 
     args = ap.parse_args()
     args.fn(args)

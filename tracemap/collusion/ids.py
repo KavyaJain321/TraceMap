@@ -134,11 +134,16 @@ def sightings(visit: Visit, site: str) -> list[Sighting]:
 @dataclass
 class IdValue:
     value: str
-    status: str  # "confirmed" (passes A/B/A2) | "unconfirmed" (no B comparison) | "single_profile"
+    # "confirmed" (passes A/B/A2) | "unconfirmed" (no B comparison) | "single_profile";
+    # with keep_rejected also "rejected_not_stable" (not seen again on the revisit A2),
+    # "rejected_same_for_b" (the second user B got the identical value), "rejected_similar_in_b"
+    status: str
     holders: dict[str, list[Sighting]] = field(default_factory=dict)  # party -> sightings in profile A
 
 
-def find_ids(record: CrawlRecord) -> list[IdValue]:
+def find_ids(record: CrawlRecord, keep_rejected: bool = False) -> list[IdValue]:
+    """Per-user identifier values seen in profile A. keep_rejected=True also returns the values the
+    A/B/A2 test turned down (with the reason), so hand labels can measure what the test misses."""
     site = record.site
     a, b, a2 = record.visit("A"), record.visit("B"), record.visit("A2")
     if a is None:
@@ -161,12 +166,17 @@ def find_ids(record: CrawlRecord) -> list[IdValue]:
         if b is None or vals_a2 is None:
             status = "single_profile"
         else:
-            if v not in vals_a2 or v in vals_b:
-                continue  # not stable for the user, or identical for another user
             comparable = [x for s in ss for x in slots_b.get(s.slot, ())]
-            if comparable and any(SequenceMatcher(None, v, x).ratio() >= 0.66 for x in comparable):
-                continue  # B holds a near-identical value: not a per-user identifier
-            status = "confirmed" if comparable else "unconfirmed"
+            if v in vals_b:
+                status = "rejected_same_for_b"  # identical for another user
+            elif v not in vals_a2:
+                status = "rejected_not_stable"  # not stable for the user
+            elif comparable and any(SequenceMatcher(None, v, x).ratio() >= 0.66 for x in comparable):
+                status = "rejected_similar_in_b"  # B holds a near-identical value
+            else:
+                status = "confirmed" if comparable else "unconfirmed"
+            if status.startswith("rejected") and not keep_rejected:
+                continue
         holders: dict[str, list[Sighting]] = defaultdict(list)
         for s in ss:
             holders[s.holder].append(s)
