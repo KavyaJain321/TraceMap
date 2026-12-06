@@ -1,6 +1,6 @@
 # TraceMap test suite
 
-143 tests. Two kinds:
+148 tests. Two kinds:
 
 | Kind | Marker | Needs | Time | Run with |
 |---|---|---|---|---|
@@ -12,8 +12,8 @@
 ## No network, no real data
 
 * `conftest.py` turns off every online lookup: `TRACEMAP_VULN_LOOKUPS=0` (OSV.dev/FIRST.org; only the
-  local cache in `data/raw/vulncache` is used) and `TRACEMAP_RDAP=0` (rdap.org). The RDAP tests use
-  fake fetch functions instead.
+  local cache in `data/raw/vulncache` is used) and `TRACEMAP_RDAP=0` (rdap.org; on by default outside
+  the tests). The RDAP tests use fake fetch functions instead.
 * The end-to-end tests scan only the local testbed (`testbed/server.py`, port 8766), which runs
   inside the test process. Its sites are `*.localhost` names. Its dead domain is `cdn.tm-gone.invalid`,
   which Chrome answers locally as "not found" (`--host-resolver-rules`, RFC 6761), so no DNS query
@@ -50,7 +50,7 @@ in `test_testbed_e2e.py`, and add a negative control.
 | `test_units.py` | 41 | domains, subpage choice, block detection, filter lists, leak matching (plain, hashed, nested, encoded), canaries, storage, opt-out list, India supplement list, corpus sampling and Cohen's kappa, version ranges, CVSS 3.1 formula, library detection |
 | `test_security_headers.py` | 34 | HTTPS, HSTS, CSP parsing and weaknesses, clickjacking, nosniff, Referrer-Policy, cookie flags (session vs ordinary, deletions), mixed content, version disclosure, which response is the landing page (redirects, bot-wall 202, JavaScript redirects) |
 | `test_security_sri.py` | 8 | integrity hash matching (browser rules), public CDNs, per-tag classification, tampered file, findings on login pages, older scans |
-| `test_security_dangling.py` | 19 | which failures count, hiccups in another visit, own/IP hosts skipped, registration from other hosts, RDAP (404, 200, errors, cache, off by default, only the domain name sent), finding severities |
+| `test_security_dangling.py` | 24 | which failures count, hiccups in another visit, own/IP hosts skipped, registration from other hosts, RDAP (registry 404, 404 from rdap.org itself, 200, errors, cache, reserved test names never sent, setting on by default and off in tests), finding severities |
 | `test_security_diff.py` | 15 | script keys (build hashes), unchanged/changed/added/removed, alerts on login pages, same-owner domains, only common pages compared, rotating bodies, header changes and CSP nonces, CLI with `--json` and `--fail-on-alert` |
 | `test_api.py` | 12 | SSRF guard, listing, proof lookup, path traversal, event replay, site filter, diff endpoint |
 | `test_report.py` | 1 | pilot report |

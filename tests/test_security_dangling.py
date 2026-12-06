@@ -94,14 +94,31 @@ def test_rdap_network_error_and_bad_names(tmp_path, monkeypatch):
     assert rdap_registered("../etc/passwd", fetch=boom)[0] is None  # never used as a file name or URL
 
 
-def test_rdap_is_off_by_default():
+def test_rdap_setting_on_by_default_off_in_tests(monkeypatch):
     rec = _rec(req("https://cdn.oldwidget.com/w.js", "s1", failed=NXD))
 
     def never(url):
         raise AssertionError("no network call expected")
-    assert check_dangling(rec, fetch=never)[0].registered is None
+    assert check_dangling(rec, fetch=never)[0].registered is None  # check_dangling itself asks only when told
     from tracemap.config import Settings
-    assert Settings().rdap_lookups is False
+    assert Settings().rdap_lookups is False  # conftest: tests never go online
+    monkeypatch.delenv("TRACEMAP_RDAP")
+    assert Settings().rdap_lookups is True
+
+
+def test_rdap_404_from_rdap_org_itself_is_unknown(tmp_path, monkeypatch):
+    # rdap.org has no registry for some top-level domains (e.g. .de) and answers 404 without redirecting
+    monkeypatch.setattr(dangling, "CACHE_DIR", tmp_path)
+    assert rdap_registered("oldwidget.de", fetch=lambda u: (404, None, False)) == (None, "no RDAP service for this top-level domain")
+    assert rdap_registered("oldwidget.com", fetch=lambda u: (404, None, True))[0] is False
+
+
+@pytest.mark.parametrize("domain", ["tm-gone.invalid", "shop.localhost", "x.test", "a.example"])
+def test_reserved_test_names_are_never_looked_up(domain):
+    def never(url):
+        raise AssertionError("must not be sent to rdap.org")
+    reg, st = rdap_registered(domain, fetch=never)
+    assert reg is None and "reserved" in st
 
 
 def test_rdap_on_is_only_asked_when_the_crawl_did_not_answer(tmp_path, monkeypatch):

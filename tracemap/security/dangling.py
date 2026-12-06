@@ -9,7 +9,9 @@ Passive: the crawl already records requests that failed with net::ERR_NAME_NOT_R
 counts only if it never answered in any visit. Whether the domain itself is still registered is
 decided, in order, by:
   1. the crawl: another host under the same domain answered, so the domain is registered;
-  2. an optional RDAP lookup (rdap.org, sends only the domain name), off unless TRACEMAP_RDAP=1;
+  2. an RDAP lookup (rdap.org, which forwards to the domain's registry; sends only the domain
+     name). On by default since 6 Dec 2026 (team decision); TRACEMAP_RDAP=0 turns it off.
+     Reserved test names (.invalid, .localhost, .test, .example) are never looked up;
   3. otherwise unknown (registered=None).
 """
 
@@ -24,7 +26,7 @@ from pathlib import Path
 
 from ..config import REPO_ROOT
 from ..contracts import CrawlRecord, DanglingDomain
-from ..util.domains import etld1, hostname
+from ..util.domains import etld1, hostname, is_local_test_site
 
 NOT_RESOLVED = "ERR_NAME_NOT_RESOLVED"
 # resource types whose content runs in, or is the page (a takeover means running code there)
@@ -33,6 +35,7 @@ RDAP_URL = "https://rdap.org/domain/"
 CACHE_DIR = REPO_ROOT / "data" / "raw" / "rdapcache"
 CACHE_DAYS = 7
 _SAFE = re.compile(r"^[a-z0-9.-]+$")
+RESERVED_TLDS = ("invalid", "localhost", "test", "example", "local")  # RFC 2606 / 6761 / 6762
 
 
 def find_dangling(record: CrawlRecord) -> list[DanglingDomain]:
@@ -93,12 +96,16 @@ def _cache_path(domain: str) -> Path:
 def rdap_registered(domain: str, fetch=None, cache: bool = True) -> tuple[bool | None, str]:
     """(registered?, short status) for a registrable domain. 404 from RDAP means not registered.
 
-    `fetch(url) -> (status_code, json_or_None)` is injectable for tests; the default uses httpx.
+    `fetch(url) -> (status_code, json_or_None[, answered_by_registry])` is injectable for tests; the
+    default uses httpx. rdap.org answers 404 itself for top-level domains it has no registry for, so a
+    404 means "not registered" only if it came from the registry (after rdap.org's redirect).
     Errors give (None, reason): unknown is never reported as "available".
     """
     domain = domain.lower()
     if not _SAFE.match(domain) or "." not in domain:
         return None, "not a domain name"
+    if domain.rsplit(".", 1)[1] in RESERVED_TLDS or is_local_test_site(domain):
+        return None, "reserved test name (RFC 6761): not looked up"
     p = _cache_path(domain)
     if cache and p.exists() and time.time() - p.stat().st_mtime < CACHE_DAYS * 86400:
         c = json.loads(p.read_text(encoding="utf-8"))
@@ -106,9 +113,13 @@ def rdap_registered(domain: str, fetch=None, cache: bool = True) -> tuple[bool |
     if fetch is None:
         fetch = _http_fetch
     try:
-        code, body = fetch(RDAP_URL + domain)
+        res = fetch(RDAP_URL + domain)
     except Exception as e:  # network down, timeout
         return None, f"lookup failed: {type(e).__name__}"
+    code, body = res[0], res[1]
+    from_registry = res[2] if len(res) > 2 else True
+    if code == 404 and not from_registry:
+        return None, "no RDAP service for this top-level domain"
     if code == 404:
         out = (False, "no registration record (RDAP 404): the domain can be registered by anyone")
     elif code == 200 and isinstance(body, dict):
@@ -131,7 +142,7 @@ def _http_fetch(url: str):
         body = r.json() if r.status_code == 200 else None
     except ValueError:
         body = None
-    return r.status_code, body
+    return r.status_code, body, bool(r.history)  # history = rdap.org redirected to the registry
 
 
 def check_dangling(record: CrawlRecord, rdap: bool = False, fetch=None) -> list[DanglingDomain]:

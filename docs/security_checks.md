@@ -154,12 +154,16 @@ their own code to every visitor (e.g. the 2024 polyfill.io case; many old analyt
 - A host counts if every request to it failed with `net::ERR_NAME_NOT_RESOLVED` and it answered in no
   visit (a single failure is a hiccup). Hosts of the site's own domain and IP addresses are skipped.
 - Registered or not: if another host of the same domain answered during the crawl, it is registered.
-  Otherwise it stays **unknown** unless the optional RDAP lookup is on (`TRACEMAP_RDAP=1`, off by default:
-  sends only the domain name to rdap.org; 404 = not registered; answers cached 7 days in
-  `data/raw/rdapcache/`; errors stay unknown, never "available").
+  Otherwise TraceMap asks RDAP (on by default since 6 Dec 2026, team decision; `TRACEMAP_RDAP=0` turns
+  it off). Only the domain name is sent, to rdap.org, which redirects to the domain's registry (e.g.
+  Verisign for .com, NIXI for .in). A 404 **from the registry** = not registered. rdap.org itself answers
+  404 for top-level domains it has no registry for (e.g. .de): that stays unknown, never "available".
+  Reserved test names (.invalid, .localhost, .test, .example) are never sent. Answers are cached 7 days
+  in `data/raw/rdapcache/`; errors stay unknown. Tests always run with it off.
 - Findings: `DANGLING_SCRIPT_DOMAIN` for scripts, stylesheets or frames (high if not registered, medium if
   unknown, low if registered), `DANGLING_DOMAIN` for other files (medium / low).
-- Pilot: 2 of 49 sites (amazon.in: an ad-sync image host; byjus.com: API hosts), none for scripts.
+- Pilot: 2 of 49 sites (amazon.in: an ad-sync image host; byjus.com: API hosts), none for scripts. RDAP
+  (6 Dec 2026): yieldmo.com, byjusweb.com and tllms.com are all still registered, so both findings are low.
 
 ---
 

@@ -76,7 +76,7 @@ Other commands:
 | `TRACEMAP_CANARY_PHONES` | **Team-owned** 10-digit numbers. Empty = phone fields are skipped on real sites (a random number could be a real person's). |
 | `TRACEMAP_DATA_DIR` | Where scans are stored (default `var/`). |
 | `TRACEMAP_ALLOW_LOCAL=1` / `serve --allow-local` | Allow scanning `*.localhost` (testbed demo only). |
-| `TRACEMAP_RDAP=1` | Check whether a dead third-party domain is still registered (sends only that domain name to rdap.org). Off by default. |
+| `TRACEMAP_RDAP=0` | Do not check whether a dead third-party domain is still registered. On by default: sends only that domain name to rdap.org and the domain's registry. |
 | `TRACEMAP_VULN_LOOKUPS=0` | Library check uses only cached CVSS/EPSS answers (no calls to OSV.dev / FIRST.org). |
 | `data/corpus/optout.txt` | Sites whose owners asked not to be studied (one domain per line); scans of them are refused. |
 
@@ -100,7 +100,7 @@ Other commands:
 .venv\Scripts\python -m pytest -m browser         # end-to-end on the local testbed, ~5 min
 ```
 
-143 tests. Every detector is scored against `testbed/ground_truth.json` with a negative control;
+148 tests. Every detector is scored against `testbed/ground_truth.json` with a negative control;
 no test touches a real website or an online service. Layout, ground truth and how to add a check:
 [`tests/README.md`](tests/README.md).
 
