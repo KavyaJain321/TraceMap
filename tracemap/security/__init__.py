@@ -13,6 +13,7 @@ from ..contracts import CrawlRecord, DetectedParty, LibraryUse, LibraryVuln, Sec
 from ..util.domains import etld1
 from . import vulndb
 from .headers import check_headers, landing_document
+from .dangling import check_dangling
 from .sri import check_sri
 from .libraries import compare, detect, load_repository, vulnerabilities
 
@@ -97,9 +98,13 @@ def _enrich(vulns: list[LibraryVuln], online: bool) -> None:
 
 
 def run_security_checks(record: CrawlRecord, parties: list[DetectedParty] | None = None,
-                        get_blob: Callable[[str], bytes | None] | None = None) -> SecurityChecks:
-    """All passive page-level checks: headers/transport (more are added below as they are built)."""
+                        get_blob: Callable[[str], bytes | None] | None = None, rdap: bool | None = None) -> SecurityChecks:
+    """All passive page-level checks: headers/transport, script integrity, dangling domains."""
+    if rdap is None:
+        from ..config import Settings
+        rdap = Settings().rdap_lookups
     v = record.visit("A") or (record.visits[0] if record.visits else None)
     doc = landing_document(v) if v else None
     sri, recorded = check_sri(record, parties, get_blob)
-    return SecurityChecks(page_url=doc.url if doc else None, headers=check_headers(record), sri=sri, sri_recorded=recorded)
+    return SecurityChecks(page_url=doc.url if doc else None, headers=check_headers(record), sri=sri, sri_recorded=recorded,
+                          dangling=check_dangling(record, rdap=rdap))

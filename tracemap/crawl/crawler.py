@@ -69,7 +69,8 @@ async def emit(progress: Progress | None, stage: str, message: str, **data) -> N
 
 
 async def launch_browser(pw: Playwright, config: CrawlConfig) -> Browser:
-    args = []
+    # .invalid can never resolve (RFC 6761): answer locally instead of asking the network's DNS
+    args = ["--host-resolver-rules=MAP *.invalid ~NOTFOUND"]
     if config.disable_site_isolation:
         args += ["--disable-features=IsolateOrigins,site-per-process", "--disable-site-isolation-trials"]
     if config.channel == "auto":

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
+from .security.dangling import runs_code
 from .security.sri import is_public_cdn
 from .contracts import (CrawlRecord, DetectedParty, Finding, LeakReport, LibraryUse, RiskyScript, ScanSummary,
                         SecurityChecks, SiteGraph)
@@ -302,6 +303,29 @@ def security_findings(sec: SecurityChecks) -> list[Finding]:
                            title=f"{len(bad)} script(s) failed their integrity check, so the browser refused to run them.",
                            detail="The file no longer matches the hash the site expects (the site may be broken, or the file changed): "
                                   + ", ".join(sorted({i.src for i in bad})[:5])))
+    # dangling (non-resolving) third-party domains
+    code_doms = [d for d in sec.dangling if runs_code(d)]
+    other_doms = [d for d in sec.dangling if not runs_code(d)]
+
+    def state(d) -> str:
+        return {True: "registered", False: "NOT registered", None: "registration not checked"}[d.registered]
+
+    if code_doms:
+        sev = "high" if any(d.registered is False for d in code_doms) else (
+            "medium" if any(d.registered is None for d in code_doms) else "low")
+        out.append(Finding(severity=sev, code="DANGLING_SCRIPT_DOMAIN",
+                           title=f"The page loads code from {len(code_doms)} domain(s) that no longer resolve.",
+                           detail="Domains: " + "; ".join(f"{d.domain} ({', '.join(d.resource_types)}, {state(d)})" for d in code_doms[:6])
+                                  + ". If such a domain expires, whoever registers it next can serve their own script to every visitor "
+                                    "of this page. Remove the include or take back the domain. [CWE-829] [OWASP A08]",
+                           request_ids=[r for d in code_doms for r in d.request_ids][:10]))
+    if other_doms:
+        sev = "medium" if any(d.registered is False for d in other_doms) else "low"
+        out.append(Finding(severity=sev, code="DANGLING_DOMAIN",
+                           title=f"The page requests files from {len(other_doms)} domain(s) that no longer resolve.",
+                           detail="Domains: " + "; ".join(f"{d.domain} ({', '.join(d.resource_types)}, {state(d)})" for d in other_doms[:6])
+                                  + ". Not code, but a new owner of the domain would receive these requests (and their referrers/cookies).",
+                           request_ids=[r for d in other_doms for r in d.request_ids][:10]))
     if (c := by.get("server_disclosure")) and c.status == "info":
         out.append(Finding(severity="info", code="SERVER_VERSION", title="The server announces its software versions.",
                            detail=c.detail + ". Attackers use this to pick exploits; it is not a vulnerability by itself. " + tag(c),

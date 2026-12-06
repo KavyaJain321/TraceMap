@@ -2,7 +2,8 @@
 
 Uses tldextract's bundled Public Suffix List snapshot (no network fetch) so results
 are reproducible. "localhost" is added as a suffix so the local testbed can simulate
-many distinct sites (shop.localhost, adnet-a.localhost, ...). "bank.in" and "fin.in" (RBI's
+many distinct sites (shop.localhost, adnet-a.localhost, ...); "invalid" likewise for the testbed's
+never-resolving domains (RFC 6761). "bank.in" and "fin.in" (RBI's
 domains for banks and other regulated finance firms, 2025) are added because the pinned
 snapshot predates them: without them sbi.bank.in and axis.bank.in would look like one site.
 """
@@ -15,7 +16,7 @@ from urllib.parse import urlsplit
 
 import tldextract
 
-_extract = tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None, extra_suffixes=["localhost", "bank.in", "fin.in"])
+_extract = tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None, extra_suffixes=["localhost", "invalid", "bank.in", "fin.in"])
 
 
 def hostname(url_or_host: str) -> str:

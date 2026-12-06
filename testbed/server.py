@@ -95,7 +95,9 @@ def make_app(port: int) -> FastAPI:
 </form>"""
 
     shop_pages = {
-        "/": ("Home", "<p>Big Diwali sale. Free delivery across India.</p>"),
+        # a forgotten chat widget whose domain no longer exists (.invalid never resolves, RFC 6761)
+        "/": ("Home", "<p>Big Diwali sale. Free delivery across India.</p>"
+                      '<script src="http://cdn.tm-gone.invalid/chat-widget.js" async></script>'),
         "/products": ("Products", "<ul><li>Kurta</li><li>Saree</li><li>Phone</li></ul>"),
         "/offers": ("Offers", "<p>10% off with UPI.</p>"),
         "/about": ("About", "<p>IndiShop is a fictional testbed shop.</p>"),

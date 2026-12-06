@@ -7,7 +7,8 @@
       "analytics-c.localhost",
       "leaky-d.localhost",
       "replay-f.localhost",
-      "widget-g.localhost"
+      "widget-g.localhost",
+      "tm-gone.invalid"
     ],
     "leaks": [
       {
@@ -110,6 +111,17 @@
         "SRI_SENSITIVE_PAGE",
         "SRI_MISMATCH"
       ]
+    },
+    "dangling": {
+      "domain": "tm-gone.invalid",
+      "hosts": [
+        "cdn.tm-gone.invalid"
+      ],
+      "resource_types": [
+        "Script"
+      ],
+      "finding": "DANGLING_SCRIPT_DOMAIN",
+      "severity": "medium"
     }
   },
   "clean.localhost": {

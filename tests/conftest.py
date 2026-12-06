@@ -1,4 +1,5 @@
-"""Tests never call OSV.dev/FIRST.org: vulnerability lookups use only the local cache."""
+"""Tests never call OSV.dev/FIRST.org or rdap.org: lookups use only local caches or injected fakes."""
 import os
 
 os.environ.setdefault("TRACEMAP_VULN_LOOKUPS", "0")
+os.environ["TRACEMAP_RDAP"] = "0"

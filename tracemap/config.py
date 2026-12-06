@@ -33,6 +33,9 @@ class Settings:
     # Sites whose owners asked not to be scanned: one registrable domain per line, # comments.
     # look up CVSS (OSV.dev) and EPSS (FIRST.org) for library advisories; answers are cached in data/raw/vulncache
     vuln_lookups: bool = field(default_factory=lambda: os.environ.get("TRACEMAP_VULN_LOOKUPS", "1") != "0")
+    # check whether a dangling (non-resolving) third-party domain is still registered, via rdap.org
+    # (sends only that domain name). Off by default: a new external service.
+    rdap_lookups: bool = field(default_factory=lambda: os.environ.get("TRACEMAP_RDAP", "0") == "1")
     optout_file: Path = field(default_factory=lambda: Path(os.environ.get("TRACEMAP_OPTOUT_FILE", REPO_ROOT / "data" / "corpus" / "optout.txt")))
     # The API refuses private/loopback targets unless this is set (SSRF protection).
     allow_local_targets: bool = field(default_factory=lambda: os.environ.get("TRACEMAP_ALLOW_LOCAL", "") == "1")

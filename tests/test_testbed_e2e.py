@@ -123,6 +123,16 @@ def test_script_integrity_ground_truth(shop_result):
     assert all(not i.sensitive for i in res.security.sri if not i.page_url.endswith(gt["sensitive_page"]))
 
 
+def test_dangling_script_domain_ground_truth(shop_result):
+    res, _ = shop_result
+    gt = GT["shop.localhost"]["dangling"]
+    assert [d.domain for d in res.security.dangling] == [gt["domain"]]  # nothing else is reported
+    d = res.security.dangling[0]
+    assert d.hosts == gt["hosts"] and d.resource_types == gt["resource_types"] and d.registered is None
+    f = next(f for f in res.findings if f.code == gt["finding"])
+    assert f.severity == gt["severity"] and set(f.request_ids) == set(d.request_ids)
+
+
 def test_cookie_sync_edge(shop_result):
     res, _ = shop_result
     shared = {(e.a, e.b) for e in res.graph.edges if e.kind == "shared_id" and e.confidence >= 0.8}
@@ -149,7 +159,9 @@ def test_clean_site_is_clean(testbed, classifier, tmp_path):
     assert {c.check: c.status for c in res.security.headers} == GT["clean.localhost"]["headers"]
     assert not [f for f in res.findings if f.code in ("SECURITY_HEADERS", "COOKIE_FLAGS", "REFERRER_LEAK", "SERVER_VERSION",
                                                       "VULNERABLE_LIBRARY", "HTTPS_MISSING", "MIXED_CONTENT",
-                                                      "SRI_SENSITIVE_PAGE", "SRI_PUBLIC_CDN", "SRI_MISMATCH")]
+                                                      "SRI_SENSITIVE_PAGE", "SRI_PUBLIC_CDN", "SRI_MISMATCH",
+                                                      "DANGLING_SCRIPT_DOMAIN", "DANGLING_DOMAIN")]
+    assert res.security.dangling == []
 
 
 def test_blocked_site_detected(testbed, classifier, tmp_path):
