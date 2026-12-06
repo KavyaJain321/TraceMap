@@ -97,3 +97,15 @@ def test_subpages_prefer_one_login_page():
     assert got == ["https://x.in/account/login", "https://x.in/a"]
     assert choose_subpages("https://x.in/", ["https://x.in/a", "https://x.in/b"], 2) == ["https://x.in/a", "https://x.in/b"]
     assert choose_subpages("https://x.in/", ["https://x.in/logout", "https://x.in/a"], 2) == ["https://x.in/a"]
+
+
+def test_url_only_signal_on_information_page_is_not_sensitive():
+    from tracemap.security.sri import page_sensitivity
+    # found by the rating panel: a refund policy and a payments-statistics page were called payment pages
+    assert page_sensitivity("https://www.fortishealthcare.com/online-payment-refund-policy", ["login_url"]) == []
+    assert page_sensitivity("https://m.rbi.org.in/Scripts/FS_PaymentsData.aspx?fn=9", ["login_url"]) == []
+    assert page_sensitivity("https://shop.example.in/checkout", ["login_url"]) == ["login_url"]
+    assert page_sensitivity("https://bank.example.in/netbanking/login", ["login_url"]) == ["login_url"]
+    # a real password or card field always counts, whatever the path says
+    assert page_sensitivity("https://x.example.in/payment-policy", ["password_field", "login_url"]) == ["password_field", "login_url"]
+    assert page_sensitivity("https://x.example.in/", None) == []

@@ -57,7 +57,7 @@ export interface ScriptDiff {
   new_domains: string[]; gone_domains: string[]; header_changes: { name: string; before?: string | null; after?: string | null }[]; alerts: string[];
 }
 export interface Risk {
-  score?: number | null; validated?: boolean; privacy?: number | null; security?: number | null; draft_total?: number | null;
+  score?: number | null; validated?: boolean; validation_note?: string | null; privacy?: number | null; security?: number | null; draft_total?: number | null;
   interval?: Record<string, [number | null, number | null]>; subscores?: Record<string, number>; missing?: string[];
 }
 export interface ScanResult {

@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import re
 from typing import Callable
+from urllib.parse import urlsplit
 
 from ..contracts import CrawlRecord, DetectedParty, SriIssue
 from ..util.domains import etld1, hostname
@@ -33,6 +35,21 @@ def integrity_matches(integrity: str, body: bytes) -> bool:
         if fn and base64.b64encode(fn(body).digest()).decode() == digest.split("?")[0]:
             return True
     return False
+
+
+# A page counts as login/payment when it has a password or card field. The URL rule alone ("login",
+# "payment", "checkout" in the path) also matched information pages such as a payment-refund *policy*
+# or a payments *statistics* page (found by the rating panel, 6 Dec 2026), so it is dropped there.
+_INFO_PATH = re.compile(r"polic|refund|terms|faq|help|statistic|data|report|news|blog|press|career|about|guideline"
+                        r"|circular|notification|tender|disclos", re.I)
+
+
+def page_sensitivity(url: str, sens: list[str] | None) -> list[str]:
+    """The page's login/payment signals, without the URL-only signal on information pages."""
+    out = list(sens or [])
+    if out == ["login_url"] and _INFO_PATH.search(urlsplit(url or "").path):
+        return []
+    return out
 
 
 def is_public_cdn(url: str) -> bool:
@@ -65,7 +82,7 @@ def check_sri(record: CrawlRecord, parties: list[DetectedParty] | None = None,
             if t.integrity and get_blob and t.src in bodies:
                 body = get_blob(bodies[t.src])
                 match = integrity_matches(t.integrity, body) if body is not None else None
-            out.append(SriIssue(page_url=pv.final_url or pv.url, sensitive=list(pv.sensitive or []), src=t.src, domain=dom,
+            out.append(SriIssue(page_url=pv.final_url or pv.url, sensitive=page_sensitivity(pv.final_url or pv.url, pv.sensitive), src=t.src, domain=dom,
                                 has_integrity=bool(t.integrity), integrity_matches=match,
                                 static=(pv.index, t.src) in parser_loaded))
     return out, recorded

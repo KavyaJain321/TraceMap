@@ -162,12 +162,12 @@ def kendall(x: list[float], y: list[float]) -> tuple[float | None, float | None]
     return (None, None) if t.statistic != t.statistic else (float(t.statistic), float(t.pvalue))
 
 
-def agree(store, out: Path = OUT, validation_file: Path = VALIDATION_FILE) -> dict:
+def agree(store, out: Path = OUT, validation_file: Path = VALIDATION_FILE, note: str | None = None) -> dict:
     sites = {}
     with open(out / "sites.csv", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             sites[r["site_id"]] = r
-    ratings = read_ratings(out)
+    ratings = {k: v for k, v in read_ratings(out).items() if v}  # sheets left blank do not count as raters
     raters = sorted(ratings)
     report = {"raters": raters, "sites": len(sites), "checked_at": time.strftime("%Y-%m-%d"), "questions": {}}
     score_key = {"privacy_risk": "privacy", "security_risk": "security"}
@@ -190,12 +190,15 @@ def agree(store, out: Path = OUT, validation_file: Path = VALIDATION_FILE) -> di
             "alpha_interval": None if alpha_i is None else round(alpha_i, 3),
             "alpha_ordinal": None if alpha_o is None else round(alpha_o, 3),
             "rated_sites": sum(sum(v is not None for v in u) >= 2 for u in units),
-            "tau_b_vs_score": None if tau is None else round(tau, 3), "p_one_sided": None if p is None else round(p, 4),
+            "tau_b_vs_score": None if tau is None else round(tau, 3), "p_one_sided": None if p is None else float(f"{p:.3g}"),
             "sites_compared": len(xs)}
     qs = report["questions"].values()
     report["passed"] = len(raters) >= 3 and all(
-        (v["alpha_interval"] or 0) >= PASS_ALPHA and (v["tau_b_vs_score"] or 0) > 0 and (v["p_one_sided"] or 1) < 0.05
+        v["alpha_interval"] is not None and v["alpha_interval"] >= PASS_ALPHA and v["tau_b_vs_score"] is not None
+        and v["tau_b_vs_score"] > 0 and v["p_one_sided"] is not None and v["p_one_sided"] < 0.05  # p can round to 0.0
         for v in qs)
+    if note:
+        report["note"] = note
     report["rule"] = (f"at least 3 raters; Krippendorff's alpha (interval) >= {PASS_ALPHA} for both questions; "
                       "Kendall's tau-b between score and mean rating > 0 with one-sided p < 0.05 for both")
     validation_file.parent.mkdir(parents=True, exist_ok=True)
@@ -212,4 +215,6 @@ def report_md(rep: dict) -> str:
         lines.append(f"| {q} | {v['rated_sites']} | {v['alpha_interval']} | {v['alpha_ordinal']} | "
                      f"{v['tau_b_vs_score']} | {v['p_one_sided']} |")
     lines += ["", f"**{'Passed' if rep['passed'] else 'Not passed'}** ({rep['rule']})."]
+    if rep.get("note"):
+        lines += ["", f"Note: {rep['note']}"]
     return "\n".join(lines) + "\n"

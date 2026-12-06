@@ -209,7 +209,11 @@ def agree(per_sector: int = 300) -> None:
         seeds_s = [r for r in by[s] if r["rule"] == "seed"]
         others = sorted((r for r in by[s] if r["rule"] != "seed"), key=lambda r: r["domain"])
         rng.shuffle(others)
-        final += sorted((seeds_s + others)[:per_sector], key=lambda r: (int(r["rank"]), r["domain"]))
+        chosen = (seeds_s + others)[:per_sector]
+        # random order within the sector (seeded), not by rank: a run stopped early (or read while it is
+        # still going) is then a random part of the sample, not mostly the most popular sites
+        rng.shuffle(chosen)
+        final += chosen
     with STUDY.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["url", "sector", "name", "rank", "band"])

@@ -171,6 +171,7 @@ def main() -> None:
     sc.add_argument("--raters", nargs="+", default=["A", "B", "C"], help="rater names for the sheets (experts sample)")
     sc.add_argument("--app", default="http://127.0.0.1:8000", help="app address for the case-file links (experts sample)")
     sc.add_argument("--n", type=int, default=256, help="Sobol base sample size (run)")
+    sc.add_argument("--note", help="experts agree: who rated, shown next to the score (e.g. AI rater agents, provisional)")
     sc.set_defaults(fn=lambda a: __import__("tracemap.score.cli", fromlist=["main"]).main(a))
 
     ss = sub.add_parser("stats", help="sector statistics: Kruskal-Wallis, Dunn (Holm), Cliff's delta, negative-binomial GLM")

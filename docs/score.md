@@ -75,22 +75,25 @@ low one less.
 - **Per run:** Sobol indices of the mean absolute rank shift against the nominal ranking (SALib,
   Saltelli sampling, 2,304 combinations). They show which choices move the ranking most.
 
-**Results on the full pilot (48 sites, draft):**
+**Results on the full pilot (48 sites).** These were re-run on 6 Dec after the edge model and the
+login/payment fix; an earlier run gave a mean rank shift of 2.3.
 - **The ranking is fairly robust.** Across all factor combinations a site moves on average:
-  - 2.3 places in the total ranking (3.4 at the 95th percentile);
-  - 1.5 places in the privacy ranking.
-- **The median site's 90% range is 13.5 points wide.** For example, india.gov.in scores 4.7 [1.5–8.3]
-  and mygov.in 34.3 [20.9–43.6].
-- **Total-score ranking:** the weights of ID sharing and supply chain matter most (total-order
-  indices of 0.34 and 0.33), then the ID-link confidence threshold (0.28) and the aggregation (0.27).
-  The count thresholds hardly matter (0.07).
-- **Privacy ranking:** the ID-link confidence threshold matters most (0.39), then the count
-  thresholds (0.29).
+  - 1.95 places in the total ranking (3.0 at the 95th percentile);
+  - 1.2 places in the privacy ranking.
+- **The median site's 90% range is 13.3 points wide.** For example, india.gov.in scores 4.7 [1.4–8.4]
+  and mygov.in 34.3 [20.2–44.0].
+- **Total-score ranking:** the weights of ID sharing (total-order index 0.46) and supply chain (0.44)
+  matter most, then the aggregation (0.40) and the tracking weight (0.21).
+  - The ID-link confidence threshold no longer matters (0.006). The trained edge model gives
+    confidences close to 0 or 1, so a threshold anywhere from 0.3 to 0.7 keeps the same links. Under
+    the old fixed rule this index was 0.28.
+- **Privacy ranking:** the ID-sharing weight (0.39), the count thresholds (0.34) and the tracking
+  weight (0.31) matter most.
 - **Least certain sites:**
-  - Croma ranks anywhere from 1st to 19th (total 58.3 [36.9–75.1]). It scores very high on tracking
+  - Croma ranks anywhere from 1st to 18th (total 58.3 [36.9–75.1]). It scores very high on tracking
     and 0 on supply chain, so the weights decide where it lands.
-  - BYJU'S ranks anywhere from 7th to 26th.
-- **The leakage weight has no effect yet,** because no form tests have run.
+  - BYJU'S ranks anywhere from 8th to 27th.
+**The leakage weight has no effect yet,** because no form tests have run.
 
 The 3 stability runs will show how much the score changes from one run to the next. On the two
 pilot runs so far, the draft total had ICC(2,1) = 0.973 (privacy 0.963, security 0.992;
@@ -134,6 +137,28 @@ It writes `data/labels/score/validation.json`.
 **The pass rule:** at least 3 raters, α ≥ 0.667 for both questions, and τ > 0 with p < 0.05 for
 both. If the rule passes, the app shows the score with its range on every scan analysed after that.
 If it fails, the result is reported as it is and the tables are not tuned to the ratings.
+
+### Result so far: AI raters, provisional (6 Dec 2026)
+
+The 30 sites were rated by **3 AI rater agents** with different perspectives: a data-protection
+officer, a security auditor and a journalist. **No people rated them.** Each agent worked alone from
+a text case file with no score (`docs/ai_assisted_labelling.md`).
+
+| Question | Krippendorff's α (interval) | (ordinal) | Kendall's τ-b vs score | p (one-sided) |
+|---|---|---|---|---|
+| Privacy risk | 0.905 | 0.892 | 0.740 | 1.1 × 10⁻⁸ |
+| Security risk | 0.918 | 0.922 | 0.712 | 8.2 × 10⁻⁸ |
+
+**The rule passed, so the app shows the score.** Next to the score it shows the note "Provisional:
+rated by 3 independent AI rater agents … human expert ratings pending". Agreement between agents
+built on the same model is weaker evidence than agreement between people, so the score stays
+provisional until at least 3 team members have rated the sites.
+
+**The raters found a bug,** and it was fixed before the result above:
+- the URL rule had made a refund-policy page and a payments-statistics page count as payment pages;
+- `page_sensitivity` now drops a URL-only match on information pages.
+
+The points tables were not changed.
 
 ## Leak-risk model (EBM)
 

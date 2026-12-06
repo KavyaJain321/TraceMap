@@ -23,6 +23,7 @@ from urllib.parse import urlsplit
 from ..contracts import CrawlRecord, HeaderChange, ScanResult, ScriptChange, ScriptDiff
 from ..util.domains import etld1, hostname
 from .headers import landing_document
+from .sri import page_sensitivity
 
 WATCHED_HEADERS = ("content-security-policy", "content-security-policy-report-only", "strict-transport-security",
                    "x-frame-options", "x-content-type-options", "referrer-policy", "permissions-policy")
@@ -59,7 +60,7 @@ def _pages(record: CrawlRecord) -> dict[str, bool]:
     for v in record.visits:
         for pv in v.pages:
             k = page_key(pv.final_url or pv.url)
-            out[k] = out.get(k, False) or bool(pv.sensitive)
+            out[k] = out.get(k, False) or bool(page_sensitivity(pv.final_url or pv.url, pv.sensitive))
     return out
 
 
@@ -85,7 +86,7 @@ def inventory(record: CrawlRecord, pages: set[str] | None = None) -> tuple[dict[
             e.shas.add(s.sha256)
             e.size = max(e.size, s.size)
             e.pages.add(pk)
-            e.sensitive = e.sensitive or bool(pv.sensitive)
+            e.sensitive = e.sensitive or bool(page_sensitivity(pv.final_url or pv.url, pv.sensitive))
     return inv, inline
 
 

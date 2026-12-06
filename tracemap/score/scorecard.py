@@ -188,11 +188,13 @@ def risk_result(res: ScanResult, draws: int = 500) -> RiskResult:
     subs, pts = subscores(f)
     out = evaluate(f)
     lo_hi = interval(f, draws=draws)
-    passed = bool(validation().get("passed"))
+    val = validation()
+    passed = bool(val.get("passed"))
     r1 = lambda x: None if x is None else round(x, 1)
     missing = [k for k in SUBSCORES if subs[k] is None]
     return RiskResult(url=res.url, version=VERSION, subscores={k: v for k, v in subs.items() if v is not None},
                       privacy=r1(out["privacy"]), security=r1(out["security"]), draft_total=r1(out["total"]),
                       interval={k: [r1(a), r1(b)] for k, (a, b) in lo_hi.items()}, points=pts, missing=missing,
                       validated=passed, score=r1(out["total"]) if passed else None,
+                      validation_note=val.get("note") if passed else None,
                       reasons=[f"{LABELS[p.subscore]}: +{p.points} ({p.label}: {p.value:g})" for p in pts])

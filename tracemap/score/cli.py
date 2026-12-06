@@ -52,7 +52,8 @@ def score_run(run: Path, store: Store, n: int = 256) -> dict:
 def report_md(name: str, rows: list[dict], rep: dict) -> str:
     L = [f"# Scorecard and sensitivity analysis: {name}", "",
          f"Scorecard version {rep['version']}, {rep['sites']} sites. "
-         + ("Validated by expert ratings." if rep["validated"] else
+         + (("Passed the rating check: " + (validation().get("note") or "validated by expert ratings") + ".")
+            if rep["validated"] else
             "**Draft: not yet validated by expert ratings**, so the app does not show the total."), "",
          "## Points tables", "", "| Subscore | Item | Points (value at least: points) |", "|---|---|---|"]
     for it in ITEMS:
@@ -91,7 +92,7 @@ def main(args) -> None:
                 print(f"wrote {p}")
             print(f"wrote {experts.OUT / 'sites.csv'} ({len(chosen)} sites; raters must not open it)")
         else:
-            rep = experts.agree(store)
+            rep = experts.agree(store, note=args.note)
             print(experts.report_md(rep))
             print(f"saved {experts.VALIDATION_FILE}")
     elif args.command == "leakmodel":

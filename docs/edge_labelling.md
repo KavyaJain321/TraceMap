@@ -163,3 +163,25 @@ hour, to avoid fatigue.
 
 If kappa is below 0.6, the definitions are not clear enough. Revise the reason codes, then relabel a
 fresh sample before training.
+
+## Result (6 Dec 2026, AI coder agents)
+
+Both coders and the adjudicator were **AI agents, not people** (`docs/ai_assisted_labelling.md`).
+
+- **Agreement:** 300 rows labelled by both coders, and they agreed on 251. κ = 0.705 over
+  yes/no/unsure and **κ = 0.838 over yes/no** (270 rows).
+- **Adjudication:** the 49 disputes were settled as 9 yes, 2 no and 38 unsure. All 38 unsure rows are
+  WebEngage localStorage fragments that were never sent in a request.
+- **Model:** trained on 259 labelled edges from 46 sites, with site-grouped 5-fold cross-validation.
+
+  | | Brier | Log loss | AUC |
+  |---|---|---|---|
+  | Logistic regression | 0.037 | 0.145 | 0.986 |
+  | Fixed rule (0.8 / 0.45 / 0.3) | 0.091 | 0.365 | 0.933 |
+
+- **Graph edges:** weighted by confidence, 88.8% of the current graph's edges are real per-user IDs.
+- **Strongest features:** a stored value, consistency across pages and a user-like key name raise
+  the confidence; a value rejected by the A/B check, or the same for both visitors, lowers it.
+
+The pilot scans were re-analysed with the model. Before this is called human-checked, 50 random rows
+and the 38 unsure rows need a human recode.

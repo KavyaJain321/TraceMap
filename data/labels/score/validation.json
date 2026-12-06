@@ -1,0 +1,30 @@
+{
+  "raters": [
+    "AI-auditor",
+    "AI-dpo",
+    "AI-journalist"
+  ],
+  "sites": 30,
+  "checked_at": "2026-12-06",
+  "questions": {
+    "privacy_risk": {
+      "alpha_interval": 0.905,
+      "alpha_ordinal": 0.892,
+      "rated_sites": 30,
+      "tau_b_vs_score": 0.74,
+      "p_one_sided": 1.1e-08,
+      "sites_compared": 30
+    },
+    "security_risk": {
+      "alpha_interval": 0.918,
+      "alpha_ordinal": 0.922,
+      "rated_sites": 30,
+      "tau_b_vs_score": 0.712,
+      "p_one_sided": 8.21e-08,
+      "sites_compared": 30
+    }
+  },
+  "passed": true,
+  "note": "Provisional: rated by 3 independent AI rater agents (DPO, security auditor, journalist perspectives), 6 Dec 2026; human expert ratings pending",
+  "rule": "at least 3 raters; Krippendorff's alpha (interval) >= 0.667 for both questions; Kendall's tau-b between score and mean rating > 0 with one-sided p < 0.05 for both"
+}

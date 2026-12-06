@@ -56,3 +56,18 @@ best code and a word in **notes**. Then run `python -m tracemap corpus agree`: i
 kappa (target >= 0.8) and writes the agreed sites to `data/corpus/study_1500.csv`. Discuss the
 listed disagreements, fix one column only if a coder made a slip (not to force agreement), and
 record the final kappa before discussion in the report.
+
+## Result of the coding (6 Dec 2026, AI coder agents)
+
+The two coders were **AI agents, not people**. They worked from a one-GET snapshot of each home page
+(title, description, `<h1>`), not from the page in a browser. See `docs/ai_assisted_labelling.md`.
+
+- **Cohen's κ = 0.724** over all 2,000 rows, short of the 0.8 target.
+- Both coders gave the same sector for **1,119 rows**, and 448 rows disagree. The main splits were
+  ecommerce/none, ecommerce/health (online pharmacies), government/banking (public-sector banks) and
+  government/none. These have not yet been discussed or adjudicated.
+- **The study list has 1,050 sites**: government 90, banking 174, health 198, ecommerce 288 and
+  education 300.
+- **The order of `study_1500.csv` is random within each sector** (seeded). A run that is stopped
+  early is then a random part of the sample, not mostly the most popular sites. The file name is
+  kept for the commands.

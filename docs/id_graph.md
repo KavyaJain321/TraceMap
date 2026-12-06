@@ -44,6 +44,20 @@ NMI is high when there are many small groups even if they do not match well, so 
 
 ## Results on the full pilot re-scan (6 Dec 2026)
 
+> **Update, late on 6 Dec: edge-confidence model.** The pilot was re-analysed with the edge model
+> trained on the ID-link labels. Those labels came from AI coder agents (`docs/ai_assisted_labelling.md`).
+> The graph barely changed:
+> - 60 domains and 163 links (before: 63 and 167), with 17 links inside one company;
+> - Leiden Q = 0.58 with 12–13 communities, and seed ARI 0.98;
+> - null model z = 24.1;
+> - NMI against ownership 0.76 and ARI 0.22 (known owners), with 90% cross-company links.
+>
+> In the leave-one-site-out check:
+> - Q stays between 0.51 and 0.60, z between 10.1 and 35.0, and NMI between 0.73 and 0.77;
+> - Nykaa still touches 55% of links.
+>
+> The numbers below are from the fixed rule.
+
 Run: `pilot_50_full`. 48 of 50 sites completed (AJIO bot-blocked us; PNB's page did not load because its certificate had expired, so it had no ID links either way). Each site was scanned with
 profiles A, B and A2 on the landing page plus 4 inner pages, with no cookie choice made. This is a
 convenience sample of 10 sites per sector, so read the numbers as a check of the method, not as

@@ -398,6 +398,7 @@ class RiskResult(_M):
     points: list[ScorePoint] = Field(default_factory=list)
     missing: list[str] = Field(default_factory=list)  # subscores not computed: their check did not run
     validated: bool = False
+    validation_note: str | None = None  # e.g. who rated: human experts or AI rater agents
 
 
 class ScriptChange(_M):

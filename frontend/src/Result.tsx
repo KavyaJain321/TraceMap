@@ -192,6 +192,7 @@ export default function Result({ r }: { r: ScanResult }) {
         <p className="score-note">
           <b>Risk score {r.risk.score}</b>{rangeText(r.risk.interval?.total)} out of 100.{' '}
           Privacy {r.risk.privacy ?? 'not computed'}{rangeText(r.risk.interval?.privacy)}, security {r.risk.security ?? 'not computed'}{rangeText(r.risk.interval?.security)}.
+          {r.risk.validation_note ? ` ${r.risk.validation_note}.` : ''}
           {r.risk.missing?.length ? ` Not included: ${r.risk.missing.join(', ').replace('id_flow', 'ID sharing (quick scan)').replace('leakage', 'form test (not run)')}.` : ''}
         </p>
       ) : (

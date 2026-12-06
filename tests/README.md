@@ -1,6 +1,6 @@
 # TraceMap test suite
 
-234 tests (218 fast, 16 end-to-end). Two kinds:
+235 tests (219 fast, 16 end-to-end). Two kinds:
 
 | Kind | Marker | Needs | Time | Run with |
 |---|---|---|---|---|

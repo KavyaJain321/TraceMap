@@ -212,6 +212,7 @@ def test_expert_agreement_and_validation_gate(tmp_path):
     rep = experts.agree(store, out=out, validation_file=vf)
     q = rep["questions"]["privacy_risk"]
     assert q["alpha_interval"] > 0.8 and q["tau_b_vs_score"] > 0.8 and q["p_one_sided"] < 0.01
+    assert q["p_one_sided"] > 0  # kept to 3 significant digits, not rounded to 0 (0.0 once read as 'missing')
     assert rep["passed"] and json.loads(vf.read_text())["passed"]
     assert "Passed" in experts.report_md(rep)
     sheet("C", lambda i: random.Random(i).randint(-4, 4))  # one rater guessing: agreement falls
