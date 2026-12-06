@@ -506,6 +506,17 @@ footer { margin-top: 80px; font-size: 14px; color: var(--ink-3); border-top: 1px
 <!-- =============================================================== 7 -->
 <section id="panel">
 <h2>7. Presenting to the panel</h2>
+<div class="callout warn"><p><b>Status on the evening of 6 Dec: read this before you present.</b></p>
+<ul>
+<li><b>Labelling.</b> Three labelling tasks meant for the team were done by independent AI agents, each given a different perspective. Present every number from them as <b>AI-produced and provisional</b>, never as human or expert judgement. Full details are in <code>docs/ai_assisted_labelling.md</code>.
+<ul>
+<li><b>Sector labels:</b> κ = 0.724, giving a study list of 1,050 sites (only 90 government).</li>
+<li><b>ID-link labels:</b> κ = 0.838 over yes/no rows. The edge model's AUC is 0.986, against 0.933 for the fixed rule.</li>
+<li><b>Ratings of 30 sites</b> (data-protection officer, security auditor and journalist agents): α = 0.905 and 0.918. The app now shows the score with a "Provisional" note.</li>
+</ul></li>
+<li><b>Study crawl.</b> The overnight crawl <code>study_1500</code> started at 22:22 and will be partial by morning. The site order is random within each sector, so whatever has finished is a fair sample. <b>Stop it before the live demo.</b></li>
+<li><b>Prep.</b> Likely panel questions, weak spots and the demo checklist are in <code>docs/presentation_prep.md</code>.</li>
+</ul></div>
 <h3>Three-minute talk track</h3>
 <div class="script">
 <p><span class="t">0:00</span>When you open a website, your browser quietly talks to many companies. Abroad, studies showed scripts sending your email to ad companies before you press Submit. Nobody has measured this for Indian sites, sector by sector.</p>
