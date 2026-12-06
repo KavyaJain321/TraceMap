@@ -5,6 +5,8 @@
     python -m tracemap lists fetch
     python -m tracemap pilot data/corpus/pilot_50.csv
     python -m tracemap edges sheet|agree|train
+    python -m tracemap graph [--jackknife]
+    python -m tracemap evidence <scan_id> | --verify <zip>
 """
 
 from __future__ import annotations
@@ -130,6 +132,12 @@ def main() -> None:
     e.add_argument("--out", default="data/labels/edges")
     e.add_argument("--l2", type=float, default=1.0, help="L2 penalty (train)")
     e.set_defaults(fn=lambda a: __import__("tracemap.measure.edge_labels", fromlist=["main"]).main(a))
+
+    ev = sub.add_parser("evidence", help="evidence bundle for one scan: BagIt zip with HAR, screenshots, JSON, SHA-256 manifest")
+    ev.add_argument("scan_id", nargs="?", help="scan id")
+    ev.add_argument("--out", help="folder to write the zip to (default: current folder)")
+    ev.add_argument("--verify", metavar="ZIP", help="check an existing bundle instead")
+    ev.set_defaults(fn=lambda a: __import__("tracemap.evidence", fromlist=["main"]).main(a))
 
     gr = sub.add_parser("graph", help="corpus-level ID-sharing graph: communities, null models, NMI vs ownership")
     gr.add_argument("--run", default="var/pilot/pilot_50_full", help="pilot/study run folder")

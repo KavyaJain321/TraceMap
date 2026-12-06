@@ -80,6 +80,9 @@ Status 6 Dec 2026. Items marked **(team)** need a person; the code side is done.
 - [x] **Step 6b, corpus-level graph** (6 Dec 2026): `python -m tracemap graph`; hubs, communities (100 seeds, consensus, seed-stability ARI), configuration-model nulls (z-score), NMI/ARI vs ownership; GraphML export (`docs/id_graph.md`). Leiden via `graspologic-native` 1.3.1 (installed with team approval, 6 Dec 2026); networkx Louvain + connectivity split as fallback.
 - [x] Full pilot re-scan done (6 Dec 2026, 50/50 completed, AJIO blocked; `docs/pilot_results.md`). Corpus graph on it: 63 domains, 167 links, Leiden Q 0.58, z 24.6 against rewired nulls, NMI 0.77 / ARI 0.27 vs ownership, 88% cross-company links; leave-one-site-out check (`--jackknife`) added because Nykaa touches 54% of links, conclusions hold (z 11.5-31.3) (`docs/id_graph.md`).
 - [ ] Re-run `graph --jackknife` after the edge model is trained.
+- [x] **Step 10a, evidence bundle** (6 Dec 2026): per-scan BagIt zip (RFC 8493, written with the standard library instead of adding bagit-python): HAR 1.2 per profile, screenshots, raw JSON, scripts behind security findings, findings index, SHA-256 manifest + tag manifest; `python -m tracemap evidence` / `--verify`, API endpoint, case-file button (`docs/evidence_bundle.md`).
+- [x] **Step 10b, sector dashboard** (6 Dec 2026): run picker; sector x issue grid (5 privacy + 6 security issues, checks that did not run shown as not checked); corpus ID graph panel with the leave-one-site-out check; works on any run folder, so it is ready for the study.
+- [ ] Step 10c: security panel is in the case file already; remaining UI work comes with the score (step 9) and the study.
 
 ## Evaluation (see PANEL_REVIEW.md B6)
 

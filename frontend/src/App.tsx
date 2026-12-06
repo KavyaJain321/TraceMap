@@ -25,6 +25,7 @@ export function Logo({ size = 26 }: { size?: number }) {
 export default function App() {
   const route = useHashRoute();
   const scanMatch = route.match(/^#\/scan\/([\w-]+)/);
+  const runMatch = route.match(/^#\/pilot\/([\w-]+)/);
   const page = scanMatch ? 'scan' : route.startsWith('#/cases') ? 'cases' : route.startsWith('#/pilot') ? 'pilot' : 'home';
   return (
     <>
@@ -33,11 +34,11 @@ export default function App() {
         <nav className="topnav" aria-label="Main">
           <a href="#/" aria-current={page === 'home' ? 'page' : undefined}>New scan</a>
           <a href="#/cases" aria-current={page === 'cases' ? 'page' : undefined}>Case files</a>
-          <a href="#/pilot" aria-current={page === 'pilot' ? 'page' : undefined}>Pilot study</a>
+          <a href="#/pilot" aria-current={page === 'pilot' ? 'page' : undefined}>Sector dashboard</a>
         </nav>
       </header>
       <main>
-        {scanMatch ? <ScanView key={scanMatch[1]} scanId={scanMatch[1]} /> : page === 'pilot' ? <Pilot /> : <Home casesOnly={page === 'cases'} />}
+        {scanMatch ? <ScanView key={scanMatch[1]} scanId={scanMatch[1]} /> : page === 'pilot' ? <Pilot key={runMatch?.[1] ?? ''} run={runMatch?.[1]} /> : <Home casesOnly={page === 'cases'} />}
       </main>
     </>
   );

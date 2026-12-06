@@ -329,17 +329,19 @@ footer { margin-top: 80px; font-size: 14px; color: var(--ink-3); border-top: 1px
 <p>Columns: <b>Domain</b>; <b>Company</b> (owner; "same company as the site" for a site's own CDN, e.g. flixcart.com for Flipkart); <b>Type</b>; <b>Tracker</b>; <b>Requests</b>; <b>Known from</b>, which lists recognised it. A domain known from no list is a candidate for our India list (RQ1). Owner comes from the first source that knows it (our India list, then DuckDuckGo, Ghostery, Disconnect, third-party-web); type is a majority vote across sources, except that any "session recording" label wins.</p>
 <p><span class="pill n">From public lists</span> The India list entries are marked unverified until two of us check each vendor's own documentation.</p>
 
-<h3 id="s-pilot">3.9 Pilot study page</h3>
-<figure><img src="img/pilot.png" alt="Pilot study page with headline numbers, a dot chart of tracking domains per site by sector, a bar chart of companies by number of sites, and a table of unlisted domains" loading="lazy" width="2160" height="2550"><figcaption><b>FIG 8</b>The pilot page, live from the stored scans.</figcaption></figure>
+<h3 id="s-pilot">3.9 Sector dashboard (updated 6 Dec)</h3>
+<figure><img src="img/pilot.png" alt="Sector dashboard for the full pilot: run picker, headline numbers, and a sector-by-issue grid with privacy and security columns shaded by the share of sites" loading="lazy" width="2160" height="2550"><figcaption><b>FIG 8</b>The sector dashboard on the full pilot re-scan, live from the stored scans.</figcaption></figure>
 <div class="wsh">
   <div><h4>What you see</h4><ul>
-    <li>Headline numbers for the 50-site pilot.</li>
+    <li><b>Run picker</b> (top right) and headline numbers for the chosen run.</li>
+    <li><b>Sector &times; issue grid</b>: for each sector, how many sites show each privacy or security problem; darker = a larger share. Click a cell to list those sites. A check that did not run on a scan counts as &ldquo;not checked&rdquo;, not as &ldquo;no&rdquo;.</li>
     <li><b>Dot chart</b>: one dot per site, its number of tracking domains; the dark tick is the sector median. Click a dot to open that site's case file.</li>
     <li><b>Company bars</b>: on how many sites each company appeared as a tracker.</li>
     <li><b>Unlisted domains</b>: third parties on no global list.</li>
+    <li><b>ID-sharing network</b> across all sites (once <code>python -m tracemap graph</code> has run): stable groups, the comparison with random graphs, the match with company ownership, and the check with one site removed.</li>
     <li>Sector table and a full site table.</li>
   </ul></div>
-  <div><h4>Where it comes from</h4><p>Built on request from every stored pilot scan (<code>tracemap/measure/report.py</code>), so it updates after any re-analysis. "Possible ID sharing*" is starred because quick scans cannot confirm it.</p></div>
+  <div><h4>Where it comes from</h4><p>Built on request from every stored pilot scan (<code>tracemap/measure/report.py</code>), so it updates after any re-analysis. On quick-scan runs ID sharing is starred as &ldquo;possible&rdquo;, because one visitor cannot confirm it. Issue definitions: <code>docs/evidence_bundle.md</code>.</p></div>
 </div>
 <h3 id="s-security">3.10 Security tab (new, 6 Dec): five passive security checks</h3>
 <p>The tab has five parts, top to bottom: browser protections, script integrity on login/payment pages, dead third-party domains, changes since an earlier scan, and old libraries with known CVEs. All five only read what the site already sends to every visitor.</p>
@@ -522,7 +524,7 @@ footer { margin-top: 80px; font-size: 14px; color: var(--ink-3); border-top: 1px
   <li>Stamp and numbers → a High leak finding → <b>Show proof</b>: the SHA-256 hash highlighted.</li>
   <li><b>Leak replay</b> → press Replay → click a dot.</li>
   <li><b>ID-sharing map</b> → click the AdNet A to Broker B line → Show proof (the redirect carrying the ID).</li>
-  <li><b>Pilot study</b> page → the sector chart → click a bank's dot to open its case.</li>
+  <li><b>Sector dashboard</b> → click the Health &times; &ldquo;ID shared between companies&rdquo; cell → open one of the listed sites → <b>Download evidence (.zip)</b>.</li>
   <li>Backup if the network fails: everything above opens from stored scans.</li>
 </ol>
 
@@ -591,6 +593,8 @@ footer { margin-top: 80px; font-size: 14px; color: var(--ink-3); border-top: 1px
   <li>ID graph, part 2: corpus-level graph across all scanned sites (<code>python -m tracemap graph</code>): hub companies, Leiden communities over 100 seeds, comparison with 100 randomly rewired graphs (z-score), and NMI/ARI against company ownership (<code>docs/id_graph.md</code>)</li>
   <li>Full pilot re-scan with profiles A, B and A2: 50/50 sites, AJIO blocked us, 108 minutes in total. The A/B/A2 test cut ID links from 480 (quick run) to 192 on 27 sites. Labelling sheets generated from it: 9,835 candidates, 300 rows</li>
   <li>First graph results (pilot, fixed rule, not yet for claims): 63 domains, 167 links; 13 stable communities (seed agreement 0.98); far more clustered than chance (z = 24.6); 88% of links join different companies, and the communities only partly follow ownership (ARI 0.27). One site, Nykaa, touches 54% of links, so a leave-one-site-out check (<code>--jackknife</code>) was added: the conclusions hold with any one site removed</li>
+  <li>Evidence bundle: every case file has <b>Download evidence (.zip)</b>, a BagIt bag with the requests as HAR files, screenshots, the raw scan data, the scripts behind security findings, a findings index and a SHA-256 manifest, so anyone can check nothing was changed after the scan (<code>python -m tracemap evidence --verify</code>; <code>docs/evidence_bundle.md</code>)</li>
+  <li>Sector dashboard: run picker, a sector &times; issue grid with 5 privacy and 6 security issues, and the ID-graph results; it works unchanged for the study runs</li>
 </ul>
 <h3>Second half (planned)</h3>
 <ul class="checks plan">
@@ -598,7 +602,7 @@ footer { margin-top: 80px; font-size: 14px; color: var(--ink-3); border-top: 1px
   <li>Security validation: official retire.js tool on 100 study sites, agreement reported</li>
   <li>Full study: ~1,500 sites from CrUX India, 5 sectors, 200-site repeat runs, Blacklight comparison on 100 sites, real-site form tests after approval</li>
   <li>Validated score with uncertainty range; sector statistics (Kruskal–Wallis, effect sizes, regression on popularity)</li>
-  <li>Evidence bundle download, sector dashboard, paper, dataset release, disclosures to sites and CERT-In</li>
+  <li>Paper, dataset release, disclosures to sites and CERT-In (each with its evidence bundle)</li>
 </ul>
 <h3>Future scope (beyond the project)</h3>
 <ul class="checks plan">

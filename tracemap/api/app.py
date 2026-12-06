@@ -88,6 +88,22 @@ def create_app(store: Store | None = None) -> FastAPI:
             return JSONResponse({"scan_id": scan_id, "status": row["status"], "url": row["url"]})
         return JSONResponse(json.loads(res.model_dump_json()))
 
+    @app.get("/api/scans/{scan_id}/evidence")
+    def evidence_bundle(scan_id: str):
+        """BagIt zip: HAR per profile, screenshots, raw JSON, flagged scripts, SHA-256 manifest."""
+        import hashlib
+
+        from ..evidence import build_bundle
+        scan_dir_or_404(scan_id)
+        try:
+            data, name = build_bundle(scan_id, store)
+        except FileNotFoundError:
+            raise HTTPException(404, "scan has no result yet")
+        return Response(data, media_type="application/zip", headers={
+            "Content-Disposition": f'attachment; filename="{name}"',
+            "X-Evidence-SHA256": hashlib.sha256(data).hexdigest(),
+            "Access-Control-Expose-Headers": "X-Evidence-SHA256, Content-Disposition"})
+
     @app.get("/api/scans/{scan_id}/events")
     async def stream_events(scan_id: str):
         scan_dir_or_404(scan_id)
@@ -130,8 +146,19 @@ def create_app(store: Store | None = None) -> FastAPI:
 
     @app.get("/api/pilots")
     def list_pilots():
+        """Pilot / study runs, newest first: name, sites so far, whether the run has finished."""
         root = Path(store.root) / "pilot"
-        return sorted([d.name for d in root.iterdir() if (d / "results.csv").exists()]) if root.exists() else []
+        if not root.exists():
+            return []
+        runs = []
+        for d in root.iterdir():
+            f = d / "results.csv"
+            if f.exists():
+                with f.open(encoding="utf-8") as fh:
+                    n = max(0, sum(1 for line in fh if line.strip()) - 1)
+                runs.append({"name": d.name, "sites": n, "finished": (d / "summary.json").exists(),
+                             "updated": f.stat().st_mtime, "graph": (d / "corpus_graph.json").exists()})
+        return sorted(runs, key=lambda r: -r["updated"])
 
     @app.get("/api/pilots/{name}")
     def get_pilot(name: str):

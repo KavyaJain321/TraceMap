@@ -3,7 +3,7 @@
 Run: `python -m tracemap pilot data/corpus/pilot_50.csv --quick --no-leak` (passive: no form typing,
 which waits for ethics approval). Phone emulation, landing page + 2 inner pages, no cookie choice.
 Convenience sample of 10 well-known sites per sector — for testing the pipeline, **not** for claims.
-Live view: **Pilot study** page in the app (`#/pilot`); raw rows in `var/pilot/pilot_50/results.csv`.
+Live view: **Sector dashboard** page in the app (`#/pilot/pilot_50`); raw rows in `var/pilot/pilot_50/results.csv`.
 
 | | Sites | Completed | Median tracking domains | Max | Cookie banner |
 |---|---|---|---|---|---|

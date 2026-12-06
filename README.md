@@ -64,6 +64,9 @@ Other commands:
 | `python -m tracemap diff A B` | Scripts and security headers that changed between two scans of one site (`--fail-on-alert` for monitoring) |
 | `python -m tracemap security fetch` / `security report` | Download library signatures + CISA KEV; print the pilot's vulnerable-library table (`docs/security_checks.md`) |
 | `python -m tracemap corpus fetch` / `build` / `agree` | Build the 1,500-site study list from CrUX India (`docs/corpus.md`) |
+| `python -m tracemap edges sheet` / `agree` / `train` | Hand labels for ID-sharing edges and the edge-confidence model (`docs/edge_labelling.md`) |
+| `python -m tracemap graph --run <folder> [--jackknife]` | Corpus-level ID graph: Leiden communities, null models, ownership (`docs/id_graph.md`) |
+| `python -m tracemap evidence <scan_id>` / `--verify <zip>` | Evidence bundle: BagIt zip with HAR, screenshots, raw data, SHA-256 manifest (`docs/evidence_bundle.md`) |
 | `python -m testbed` | Local test website with planted trackers and leaks (`http://shop.localhost:8765/`) |
 
 ### Settings (environment variables)
@@ -115,11 +118,12 @@ tracemap/
   leak/          Stage 4: canaries, encoding/hash pool, form filling, matching
   security/      passive security checks: vulnerable libraries, headers, SRI, dead domains, diff
   findings.py    plain-English findings with reason codes
+  evidence.py    evidence bundle (BagIt zip: HAR, screenshots, JSON, SHA-256 manifest)
   pipeline.py    run_scan / analyze / reanalyze
   measure/       Stage 6: pilot batch runner, study corpus
   api/           FastAPI + live progress (SSE)
   storage/       JSON documents, blob store, SQLite index
-frontend/        React UI (case file, leak replay, ID-sharing map, proof drawer)
+frontend/        React UI (case file, leak replay, ID-sharing map, proof drawer, sector dashboard)
 testbed/         fake sites on *.localhost + ground truth
 tests/           unit, API and end-to-end tests (see tests/README.md)
 data/lists/supplement/  team-authored India vendor list (+ testbed labels)

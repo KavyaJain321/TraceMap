@@ -1,6 +1,6 @@
 # TraceMap test suite
 
-188 tests. Two kinds:
+196 tests. Two kinds:
 
 | Kind | Marker | Needs | Time | Run with |
 |---|---|---|---|---|
@@ -57,7 +57,8 @@ in `test_testbed_e2e.py`, and add a negative control.
 | `test_edges.py` | 17 | ID-edge candidates from synthetic A/B/A2 records (confirmed and the three rejected outcomes), model features, stratified sampling (reproducible, weights, per-value cap), coder sheets hide TraceMap's verdict, Cohen's kappa and adjudication, logistic regression (signs, calibration, L2), Brier/log loss/AUC/reliability, site-grouped folds, training end to end and the graph using the model |
 | `test_corpus_graph.py` | 12 | corpus graph from scan results (own site and own-company domains left out, confidence threshold, site counts), ownership partition, NMI/ARI, planted two-group graph found and stable, disconnected communities split, Leiden and the Louvain fallback both find the planted groups, consensus, rewiring keeps degrees, null-model z high for planted structure and near 0 for a random graph, leave-one-site-out finds a site that drives the graph |
 | `test_api.py` | 12 | SSRF guard, listing, proof lookup, path traversal, event replay, site filter, diff endpoint |
-| `test_report.py` | 1 | pilot report |
+| `test_report.py` | 2 | pilot report; dashboard issue flags per scan (own-company scripts and domains left out, checks that did not run are None, not False), per-sector counts and denominators, corpus-graph summary, run list API |
+| `test_evidence.py` | 7 | evidence bundle is a valid BagIt bag (manifest covers every payload file, Payload-Oxum, tag manifest), stored files copied byte for byte, same bytes on rebuild, HAR 1.2 required fields (redirects, POST bodies, cookies, failed requests, page refs, time order), findings index points at HAR entries and scripts, missing blobs reported, tampering caught (changed, added, removed files, edited bag-info, path traversal, not a zip), API download with hash header
 | `test_testbed_e2e.py` | 13 | full scans of the testbed against the ground truth above |
 
 `security_helpers.py` builds synthetic crawl records (`record`, `req`, `page`) for the security tests.

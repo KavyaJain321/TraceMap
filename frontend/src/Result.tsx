@@ -163,6 +163,12 @@ export default function Result({ r }: { r: ScanResult }) {
           <h1 style={{ marginTop: 10 }}>{r.site}</h1>
           <p className="url">{r.url}</p>
           <Verdict r={r} />
+          {r.status === 'done' && (
+            <div className="case-actions">
+              <a className="btn ghost small" href={`/api/scans/${encodeURIComponent(r.scan_id)}/evidence`} download>Download evidence (.zip)</a>
+              <p className="hint">HAR of every request, screenshots, raw data and a SHA-256 manifest (BagIt), for reports and disclosure.</p>
+            </div>
+          )}
         </div>
         {r.screenshot_sha256 && (
           <figure className="shot" style={{ margin: 0 }}>
