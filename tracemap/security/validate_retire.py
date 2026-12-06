@@ -6,7 +6,7 @@
 
 Both tools get exactly the same files (the script bodies saved during the scans: no website is
 visited again) and the same signature file, so differences come from the implementations only.
-Files are named after the last part of their address, so retire.js's file-name rules can work;
+Each file keeps the last part of its address as its name (in a numbered folder), so retire.js's file-name rules can work;
 TraceMap also reads the full address (its "uri" rules), which retire.js cannot see from a file.
 
 Agreement is reported per file and per site, with retire.js as the reference, plus Cohen's kappa
@@ -32,14 +32,25 @@ _SAFE = re.compile(r"[^A-Za-z0-9._-]+")
 Pair = tuple[str, str]  # (library, version)
 
 
+def _folder(i: int) -> str:
+    """0 -> "aaa", 1 -> "aab": letters only, because retire.js reads digits in a path as a version
+    (its select2 rule turned "f0106/select2.js" into select2 0106)."""
+    out = ""
+    for _ in range(3):
+        i, r = divmod(i, 26)
+        out = chr(97 + r) + out
+    return out
+
+
 def _name(i: int, url: str, inline: bool) -> str:
+    """<letters>/<original file name>: retire.js matches file names whole, so the name must stay as served."""
     if inline:
-        return f"{i:04d}_inline.js"
+        return f"{_folder(i)}/inline.js"
     base = urlsplit(url).path.rsplit("/", 1)[-1] or "index.js"
     base = _SAFE.sub("_", base)[:80]
     if not base.endswith(".js"):
-        base += ".js"
-    return f"{i:04d}_{base}"
+        base += ".js"  # retire.js only reads .js files
+    return f"{_folder(i)}/{base}"
 
 
 def export(sites: list[tuple[str, str]], store, out: Path) -> dict:
@@ -61,8 +72,8 @@ def export(sites: list[tuple[str, str]], store, out: Path) -> dict:
                 if body is None:
                     continue
                 seen.add(s.sha256)
-                folder.mkdir(exist_ok=True)
-                rel =f"{folder.name}/{_name(i, s.url, s.inline)}"
+                rel = f"{folder.name}/{_name(i, s.url, s.inline)}"
+                (out / rel).parent.mkdir(parents=True, exist_ok=True)
                 (out / rel).write_bytes(body)
                 manifest[rel] = {"site": site, "scan_id": scan_id, "url": s.url, "sha256": s.sha256, "inline": s.inline}
                 i += 1
@@ -76,13 +87,19 @@ def _dedupe(pairs: set[Pair]) -> set[Pair]:
             if not any(l2 == lib and v2 != v and v2.startswith(v + ".") for l2, v2 in pairs)}
 
 
-def ours(manifest: dict, out: Path, repo=None) -> dict[str, dict[Pair, str]]:
-    """relpath -> {(lib, version): how TraceMap found it}."""
+def ours(manifest: dict, out: Path, repo=None, mode: str = "product") -> dict[str, dict[Pair, str]]:
+    """relpath -> {(lib, version): how TraceMap found it}.
+
+    mode "product": as in a scan (the real address the browser used + the file text, combined).
+    mode "retire":  as the retire.js command-line tool works (the local file path; file text only
+                    if the name/path matched nothing), to test that the rules were ported correctly.
+    """
     repo = load_repository() if repo is None else repo
     res: dict[str, dict[Pair, str]] = {}
     for rel, m in manifest.items():
         found: dict[Pair, str] = {}
-        for d in detect(m["url"], (out / rel).read_bytes(), repo):
+        where = m["url"] if mode == "product" else str((out / rel).resolve()).replace("\\", "/")
+        for d in detect(where, (out / rel).read_bytes(), repo, name_first=(mode == "retire")):
             found.setdefault((d.lib, d.version), d.how)
         keep = _dedupe(set(found))
         res[rel] = {p: h for p, h in found.items() if p in keep}
@@ -176,7 +193,8 @@ def markdown(a: dict) -> str:
     if a["disagreements"]:
         lines += ["", "Disagreements (file: only TraceMap / only retire.js):"]
         for x in a["disagreements"][:40]:
-            lines.append(f"- `{x['file']}`: {', '.join(x['only_tracemap']) or '-'} / {', '.join(x['only_retire']) or '-'}")
+            cause = f" [{x['cause']}]" if x.get("cause") else ""
+            lines.append(f"- `{x['file']}`{cause}: {', '.join(x['only_tracemap']) or '-'} / {', '.join(x['only_retire']) or '-'}")
     return "\n".join(lines)
 
 
@@ -202,7 +220,15 @@ def main(args, store) -> None:
         return
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     theirs = parse_retire(json.loads(Path(args.retire_json).read_text(encoding="utf-8")), out)
-    a = agreement(manifest, ours(manifest, out), theirs)
+    mine_r = ours(manifest, out, mode="retire")
+    fidelity = agreement(manifest, mine_r, theirs)
+    product = agreement(manifest, ours(manifest, out), theirs)
+    for d in product["disagreements"]:
+        d["cause"] = "design" if set(mine_r.get(d["file"], {})) == theirs.get(d["file"], set()) else "implementation"
+    a = {"fidelity": fidelity, "product": product}
     (run / "retire_agreement.json").write_text(json.dumps(a, indent=1), encoding="utf-8")
-    print(markdown(a))
+    print("## Fidelity: TraceMap run the way the retire.js command-line tool works", end="\n\n")
+    print(markdown(fidelity))
+    print("\n## Product: TraceMap as used in scans (real address + file text) vs retire.js", end="\n\n")
+    print(markdown(product))
     print(f"\nsaved {run / 'retire_agreement.json'}")

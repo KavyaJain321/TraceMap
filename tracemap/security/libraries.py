@@ -18,7 +18,9 @@ from urllib.parse import urlsplit
 
 REPO = Path("data/raw/retire/jsrepository-v4.json")
 VERSION = r"[0-9][0-9.a-z_\-]+"  # retire.js's versionRegex
-MAX_SCAN = 3_000_000  # bytes of one script searched (retire reads whole files; huge bundles are rare)
+MAX_SCAN = 50_000_000  # bytes of one script searched; retire.js reads whole files (bundles of 3-4 MB are common)
+_HASHLIKE = re.compile(r"^[0-9a-f]{7,}$")  # retire.js: a dotless hex run in a file name is a build hash, not a version
+_LOOKBEHIND_AFTER_VERSION = re.compile(r"\(§§version§§\)\(\?<=((?:[^()]|\([^()]*\))+)\)")
 
 
 def required_literal(pattern: str) -> str | None:
@@ -74,23 +76,40 @@ class Signatures:
 
 
 class _Rx:
-    """A compiled signature with its fixed-text pre-check."""
+    """A compiled signature with its fixed-text pre-check (and, rarely, a check after the match)."""
 
-    __slots__ = ("rx", "lit", "pattern")
+    __slots__ = ("rx", "lit", "pattern", "after")
 
-    def __init__(self, rx: re.Pattern, raw: str):
-        self.rx, self.pattern = rx, rx.pattern
+    def __init__(self, rx: re.Pattern, raw: str, after: re.Pattern | None = None):
+        self.rx, self.pattern, self.after = rx, rx.pattern, after
         self.lit = required_literal(raw.replace("§§version§§", "(V)"))
+
+    def _ok(self, m: re.Match, text: str) -> bool:
+        return self.after is None or bool(self.after.search(text, max(0, m.end(1) - 64), m.end(1)))
 
     def search(self, text: str):
         if self.lit and self.lit not in text:
             return None
-        return self.rx.search(text)
+        return next((m for m in self.rx.finditer(text) if self._ok(m, text)), None)
+
+    def finditer(self, text: str):
+        """Every match, as retire.js does (a bundle can hold two copies of a library)."""
+        if self.lit and self.lit not in text:
+            return []
+        return [m for m in self.rx.finditer(text) if self._ok(m, text)]
 
 
-def _rx(pattern: str) -> _Rx | None:
+def _rx(pattern: str, anchored: bool = False) -> _Rx | None:
+    """JavaScript regex -> Python. A variable-width lookbehind right after the version, which Python's
+    re cannot compile (one lodash rule), is checked after the match instead of being dropped."""
+    after = None
+    if m := _LOOKBEHIND_AFTER_VERSION.search(pattern):
+        after = re.compile("(?:" + m.group(1) + r")\Z")
+        pattern = pattern[:m.start()] + "(§§version§§)" + pattern[m.end():]
+    if anchored:  # retire.js matches file names whole: '^' + regex + '$'
+        pattern = "^" + pattern + "$"
     try:
-        return _Rx(re.compile(pattern.replace("§§version§§", VERSION)), pattern)
+        return _Rx(re.compile(pattern.replace("§§version§§", VERSION)), pattern, after)
     except re.error:
         return None
 
@@ -117,7 +136,7 @@ def load_repository(path: str = str(REPO)) -> tuple[Signatures, ...]:
         out.append(Signatures(
             lib=lib, npm=e.get("npmname"),
             uri=[r for s in ex.get("uri", []) if (r := _rx(s))],
-            filename=[r for s in ex.get("filename", []) if (r := _rx(s))],
+            filename=[r for s in ex.get("filename", []) if (r := _rx(s, anchored=True))],
             content=[r for s in ex.get("filecontent", []) if (r := _rx(s))],
             replace=[r for s in ex.get("filecontentreplace", []) if (r := _replace_rule(s))],
             hashes=ex.get("hashes", {}), vulns=e.get("vulnerabilities", [])))
@@ -140,40 +159,74 @@ def _clean(v: str) -> str:
 _content_cache: dict[str, frozenset] = {}
 
 
-def detect(url: str, body: bytes | None, repo: tuple[Signatures, ...] | None = None) -> set[Detection]:
-    repo = load_repository() if repo is None else repo
+def _detect_address(path: str, repo: tuple[Signatures, ...]) -> set[Detection]:
+    """uri rules on the address path, file-name rules on its last part (whole name, as retire.js does).
+    Versions that look like a bundler hash (a dotless run of 7+ hex characters) are dropped."""
     found: set[Detection] = set()
+    fname = re.split(r"[/\\]", path)[-1]
+    for sig in repo:
+        for how, pats, target in (("uri", sig.uri, path), ("filename", sig.filename, fname)):
+            for rx in pats if target else ():
+                for m in rx.finditer(target):
+                    if m.groups() and m.group(1) and not _HASHLIKE.match(_clean(m.group(1))):
+                        found.add(Detection(sig.lib, _clean(m.group(1)), how))
+    return found
+
+
+def detect(url: str, body: bytes | None, repo: tuple[Signatures, ...] | None = None,
+           name_first: bool = False) -> set[Detection]:
+    """Libraries in one script. TraceMap combines what the address and the file text say.
+
+    name_first=True reproduces the retire.js command-line tool, which reads the file text only when
+    the file name/path matched nothing (used to measure agreement with it; `url` may then be a path).
+    """
+    repo = load_repository() if repo is None else repo
+    if url and url.startswith(("http://", "https://")):
+        path = urlsplit(url).path
+    else:
+        path = "" if not url or url.startswith("inline:") else url.replace("\\", "/")
+    found = _detect_address(path, repo) if path else set()
+    if name_first and found:
+        return found
     if body:  # the same file is often loaded on many pages and sites: search its text once
         key = hashlib.sha256(body).hexdigest()
         if key not in _content_cache:
             if len(_content_cache) > 20000:
                 _content_cache.clear()
             _content_cache[key] = frozenset(_detect_content(body, repo))
-        found |= _content_cache[key]
-    path = urlsplit(url).path if url and not url.startswith("inline:") else ""
-    fname = path.rsplit("/", 1)[-1]
-    for sig in repo:
-        for how, pats, target in (("uri", sig.uri, path), ("filename", sig.filename, fname)):
-            for rx in pats if target else ():
-                if (m := rx.search(target)) and m.groups():
-                    found.add(Detection(sig.lib, _clean(m.group(1)), how))
+        content = _content_cache[key]
+        if not name_first:
+            # the file text wins over its name: rbi.org.in serves jQuery 3.5.1 as "jquery-1.7.2.min.js",
+            # a netmeds partner serves 3.7.1 as "jquery-3.4.1.min.js" (retire.js reports the name's version)
+            said = {d.lib for d in content}
+            found = {d for d in found if d.lib not in said}
+        found |= content
     return found
 
 
 def _detect_content(body: bytes, repo: tuple[Signatures, ...]) -> set[Detection]:
-    found: set[Detection] = set()
+    """retire.js's order: content rules; only if they find nothing, the replace rules; only then the
+    file hash. Line endings are normalised to \\n first, as retire.js does (Windows-saved files)."""
     text = body[:MAX_SCAN].decode("utf-8", "replace")
-    sha1 = hashlib.sha1(body).hexdigest()
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    found: set[Detection] = set()
     for sig in repo:
-        if sha1 in sig.hashes:
-            found.add(Detection(sig.lib, sig.hashes[sha1], "hash"))
-            continue
         for rx in sig.content:
-            if (m := rx.search(text)) and m.groups() and m.group(1):
-                found.add(Detection(sig.lib, _clean(m.group(1)), "filecontent"))
-        for rx, repl in sig.replace:
-            if m := rx.search(text):
-                found.add(Detection(sig.lib, _clean(m.expand(repl)), "filecontent"))
+            for m in rx.finditer(text):
+                if m.groups() and m.group(1):
+                    found.add(Detection(sig.lib, _clean(m.group(1)), "filecontent"))
+    if not found:
+        for sig in repo:
+            for rx, repl in sig.replace:
+                for m in rx.finditer(text):
+                    found.add(Detection(sig.lib, _clean(m.expand(repl)), "filecontent"))
+    if not found:
+        sha1 = hashlib.sha1(text.encode("utf-8")).hexdigest()
+        raw_sha1 = hashlib.sha1(body).hexdigest()
+        for sig in repo:
+            for h in (sha1, raw_sha1):
+                if h in sig.hashes:
+                    found.add(Detection(sig.lib, sig.hashes[h], "hash"))
     return found
 
 

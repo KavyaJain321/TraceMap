@@ -34,8 +34,9 @@ Other signals:
   analysis fixes on 8 Oct and 6 Dec 2026: sandboxed-frame storage and `.bank.in` bank domains; re-analysed from the saved crawls.)
 
 - **Vulnerable JavaScript libraries** (re-analysed 6 Dec 2026, `docs/security_checks.md`): 31 of 49 sites load a
-  library version with published CVEs; 16 with CVSS >= 7; 6 run jQuery < 3.5.0, whose CVE-2020-11023 is on
+  library version with published CVEs; 16 with CVSS >= 7; 5 run jQuery < 3.5.0, whose CVE-2020-11023 is on
   CISA's known-exploited list (e.g. rbi.org.in from its own server). Passive: versions read from the scripts.
+  Checked against the official retire.js tool on the same 5,935 files: same verdict on all 49 sites (kappa 1.0).
 
 Operational lessons:
 - Median 22.8 s per site in quick mode; one site (epfindia.gov.in) froze the page → added hard

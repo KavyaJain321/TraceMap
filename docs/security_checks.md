@@ -62,7 +62,28 @@ uses the cache only. Only advisory ids (CVE-..., GHSA-...) are sent to these ser
 - **Speed-up check:** a fixed-text pre-check skips patterns whose required text is absent; results on all
   49 pilot sites were identical with and without it (0 differences), runtime 10+ min -> ~1 min.
 - **CVSS formula:** unit tests against FIRST's published examples (6.1, 9.8, 3.1).
-- **Planned:** run the official retire.js CLI on 100 study sites and report agreement.
+- **Agreement with the official retire.js tool** (6 Dec 2026, `python -m tracemap security export|validate`,
+  results in `var/pilot/pilot_50/retire_agreement.json`): retire.js 6.1.2 and TraceMap were given the same
+  5,935 script files saved from the 49 pilot scans (no site visited again) and the same signature file.
+  - *Fidelity* (TraceMap run the way the retire.js command-line tool works): **identical results on all
+    5,935 files**, 230 library versions found by both, none by only one.
+  - *As used in scans*: 227 found by both, 6 only by TraceMap, 3 only by retire.js (precision 0.974,
+    recall 0.987 with retire.js as reference); the site verdict "loads a version with a published
+    advisory" agrees on all 49 sites (31 yes, 18 no; Cohen's kappa 1.0). Every one of the 5 differing files
+    was checked by hand and is a deliberate design difference in which TraceMap is right:
+    rbi.org.in serves jQuery 3.5.1 under the name `jquery-1.7.2.min.js` and a netmeds partner serves 3.7.1
+    as `jquery-3.4.1.min.js` (retire.js reports the name, TraceMap the file text); pib.gov.in's
+    `jquery-3.7.1.min_all_js.js` also bundles Bootstrap 3.4.1 (retire.js stops at the name); MathJax 3.2.2 on
+    careers360.com is known from the CDN address, which a file on disk does not have.
+  - The comparison found six real TraceMap bugs, all fixed with a test each: scripts were read only up to
+    3 MB (bundles of 3.2-3.9 MB were missed); Windows line endings were not normalised; only the first
+    match in a file was used; file-name rules were not matched against the whole name and build hashes
+    were taken as versions; one lodash rule with a variable-width lookbehind (not supported by Python's
+    `re`) was silently dropped; a version in a file name was reported even when the file text said
+    otherwise. Two pilot figures changed: sites with a known-exploited CVE 6 -> 5 (netmeds.com's
+    "jQuery 3.4.1" is 3.7.1), and rbi.org.in's "jQuery 1.7.2" is 3.5.1 (it still has 1.11.2).
+  - To repeat on the 100-site study sample once it is crawled: `export`, run retire.js
+    (`retire -v --path <folder> --jsrepo data/raw/retire/jsrepository-v4.json --outputformat json`), `validate`.
 
 ## Limits
 
@@ -77,14 +98,16 @@ uses the cache only. Only advisory ids (CVE-..., GHSA-...) are sent to these ser
 |---|---|---|---|---|---|
 | Government | 10 | 8 | 3 | 2 | 5 |
 | Banking | 10 | 4 | 2 | 0 | 3 |
-| Health | 10 | 7 | 3 | 1 | 5 |
+| Health | 10 | 7 | 3 | 0 | 5 |
 | E-commerce | 9 | 6 | 4 | 1 | 2 |
 | Education | 10 | 6 | 4 | 2 | 3 |
-| **All** | 49 | **31** | 16 | **6** | 18 |
+| **All** | 49 | **31** | 16 | **5** | 18 |
 
-- Most common: Swiper (7 sites), jQuery (6), Bootstrap (6), axios (5), Next.js (5), DOMPurify (4).
+- Most common: Swiper (7 sites), Bootstrap (6), jQuery (5), axios (5), Next.js (5), DOMPurify (4).
 - The only known-exploited CVE seen: **CVE-2020-11023** (jQuery < 3.5.0, cross-site scripting; on CISA KEV,
-  EPSS ~85%), on 6 sites including rbi.org.in (served from its own server) and amazon.in.
+  EPSS ~85%), on 5 sites: mygov.in, rbi.org.in (jQuery 1.11.2 from its own server), amazon.in, byjus.com,
+  simplilearn.com. (Figures after the retire.js comparison fixes of 6 Dec 2026; an earlier count of 6
+  included netmeds.com through a file named jquery-3.4.1 that contains 3.7.1.)
 - Pilot sample, not the study: no sector claims until the 1,500-site run.
 
 

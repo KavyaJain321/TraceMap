@@ -35,9 +35,9 @@ def _store(tmp_path):
 def test_export_writes_each_body_once_with_readable_names(tmp_path):
     out = tmp_path / "out"
     m = export([("a.in", "s1"), ("b.in", "s2"), ("c.in", "missing")], _store(tmp_path), out)
-    assert sorted(m) == ["a.in/0000_jquery.min.js", "a.in/0001_inline.js", "a.in/0002_bootstrap.min.js", "b.in/0000_app.js"]
-    assert (out / "a.in/0000_jquery.min.js").read_bytes() == JQ
-    assert json.loads((out / "manifest.json").read_text())["a.in/0002_bootstrap.min.js"]["url"] == "https://cdn.x.com/bootstrap.min.js?v=1"
+    assert sorted(m) == ["a.in/aaa/jquery.min.js", "a.in/aab/inline.js", "a.in/aac/bootstrap.min.js", "b.in/aaa/app.js"]
+    assert (out / "a.in/aaa/jquery.min.js").read_bytes() == JQ
+    assert json.loads((out / "manifest.json").read_text())["a.in/aac/bootstrap.min.js"]["url"] == "https://cdn.x.com/bootstrap.min.js?v=1"
     assert not (out / "c.in").exists()
 
 
@@ -48,8 +48,8 @@ def _retire_doc(out, results):
 
 def test_parse_retire_handles_windows_paths_and_min_suffix(tmp_path):
     out = tmp_path / "out"
-    doc = _retire_doc(out, {"a.in/0000_jquery.min.js": [{"component": "jquery", "version": "1.12.4.min", "detection": "filename"}]})
-    assert parse_retire(doc, out) == {"a.in/0000_jquery.min.js": {("jquery", "1.12.4")}}
+    doc = _retire_doc(out, {"a.in/aaa/jquery.min.js": [{"component": "jquery", "version": "1.12.4.min", "detection": "filename"}]})
+    assert parse_retire(doc, out) == {"a.in/aaa/jquery.min.js": {("jquery", "1.12.4")}}
     assert parse_retire(doc["data"], out) == parse_retire(doc, out)  # bare list form
 
 
@@ -57,8 +57,8 @@ def test_full_agreement(tmp_path):
     out = tmp_path / "out"
     m = export([("a.in", "s1"), ("b.in", "s2")], _store(tmp_path), out)
     mine = ours(m, out)
-    assert set(mine["a.in/0000_jquery.min.js"]) == {("jquery", "1.12.4")}
-    assert set(mine["a.in/0002_bootstrap.min.js"]) == {("bootstrap", "5.3.3")}
+    assert set(mine["a.in/aaa/jquery.min.js"]) == {("jquery", "1.12.4")}
+    assert set(mine["a.in/aac/bootstrap.min.js"]) == {("bootstrap", "5.3.3")}
     theirs = {rel: set(found) for rel, found in mine.items() if found}
     a = agreement(m, mine, theirs)
     assert a["files_identical"] == 4 and a["detections"]["only_tracemap"] == a["detections"]["only_retire"] == 0
@@ -70,13 +70,13 @@ def test_disagreements_are_listed_with_how_tracemap_found_it(tmp_path):
     out = tmp_path / "out"
     m = export([("a.in", "s1"), ("b.in", "s2")], _store(tmp_path), out)
     mine = ours(m, out)
-    theirs = {"a.in/0002_bootstrap.min.js": {("bootstrap", "5.3.3")}, "b.in/0000_app.js": {("jquery", "3.7.1")}}
+    theirs = {"a.in/aac/bootstrap.min.js": {("bootstrap", "5.3.3")}, "b.in/aaa/app.js": {("jquery", "3.7.1")}}
     a = agreement(m, mine, theirs)
     assert a["detections"] == {"both": 1, "only_tracemap": 1, "only_retire": 1, "precision_vs_retire": 0.5, "recall_vs_retire": 0.5}
     rows = {r["site"]: r for r in a["site_rows"]}
     assert rows["a.in"]["vuln_tracemap"] and not rows["a.in"]["vuln_retire"]
     assert rows["b.in"]["only_retire"] == ["jquery 3.7.1"]
-    jq = next(d for d in a["disagreements"] if d["file"] == "a.in/0000_jquery.min.js")
+    jq = next(d for d in a["disagreements"] if d["file"] == "a.in/aaa/jquery.min.js")
     assert jq["only_tracemap"][0].startswith("jquery 1.12.4 (") and jq["only_retire"] == []
     assert "Cohen's kappa" in markdown(a)
 

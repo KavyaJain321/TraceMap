@@ -100,7 +100,7 @@ Other commands:
 .venv\Scripts\python -m pytest -m browser         # end-to-end on the local testbed, ~5 min
 ```
 
-148 tests. Every detector is scored against `testbed/ground_truth.json` with a negative control;
+159 tests. Every detector is scored against `testbed/ground_truth.json` with a negative control;
 no test touches a real website or an online service. Layout, ground truth and how to add a check:
 [`tests/README.md`](tests/README.md).
 

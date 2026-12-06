@@ -27,3 +27,4 @@ data/lists/nc-sa/
 
 # Raw downloads (fetch with python -m tracemap corpus fetch / security fetch)
 data/raw/
+tools/retire/

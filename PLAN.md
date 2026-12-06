@@ -72,7 +72,8 @@ Status 6 Dec 2026. Items marked **(team)** need a person; the code side is done.
 - [x] **Step 2a, vulnerable JavaScript libraries** (6 Dec 2026): retire.js detection -> CVE, CVSS (OSV), CISA KEV, EPSS; Security tab; test-shop ground truth; pilot: 31/49 sites, 6 with a KEV CVE (`docs/security_checks.md`).
 - [x] **Step 2b, remaining security checks** (6 Dec 2026): security headers (CWE + OWASP, no CVSS), SRI on login/payment pages, dangling script domains (RDAP optional, off by default), `tracemap diff` script-change detection; Security tab shows all of them; each has unit tests, testbed ground truth and a negative control (143 tests, `tests/README.md`; `docs/security_checks.md`).
 - [x] RDAP registration lookup for dead domains switched on (team decision, 6 Dec 2026); only the domain name is sent; registry 404 vs unsupported TLD told apart.
-- [ ] Validation: official retire.js CLI on 100 study sites, report agreement.
+- [x] **Validation against the official retire.js tool** (6 Dec 2026, pilot, 5,935 files): identical results when run the same way; same site verdict on all 49 sites (kappa 1.0); 6 TraceMap bugs found and fixed (`docs/security_checks.md`).
+- [ ] Repeat the retire.js comparison on the 100-site study sample once it is crawled.
 
 ## Evaluation (see PANEL_REVIEW.md B6)
 

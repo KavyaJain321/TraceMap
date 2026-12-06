@@ -254,3 +254,57 @@ def test_detect_library_from_banner_and_filename():
     assert {(x.lib, x.version) for x in d} == {("jquery", "1.12.4")}
     assert any("CVE-2020-11022" in v["identifiers"].get("CVE", []) for v in vulnerabilities("jquery", "1.12.4"))
     assert not detect("https://cdn.example/app.js", b"console.log('hello')")
+
+
+# ---- agreement with the official retire.js tool (each case was a real disagreement on the pilot)
+
+def _libs(url, body):
+    from tracemap.security.libraries import REPO, detect
+    if not REPO.exists():
+        pytest.skip("run: python -m tracemap security fetch")
+    return {(x.lib, x.version) for x in detect(url, body)}
+
+
+def test_detect_windows_line_endings():
+    # irctc.co.in's jquery-ui.min.js: banners separated by \r\n; retire.js normalises line endings
+    body = b"/*!\r\n * jQuery UI Autocomplete 1.13.1\r\n * http://jqueryui.com\r\n */\r\nvar x=1;"
+    assert ("jquery-ui-autocomplete", "1.13.1") in _libs("https://x.in/app.js", body)
+
+
+def test_detect_reads_beyond_three_megabytes():
+    # uidai/netmeds/careers360 bundles are 3.2-3.9 MB with the banner near the end
+    body = b"var pad='" + b"x" * 3_500_000 + b"';\n/*! jQuery v1.12.4 | (c) jQuery Foundation */"
+    assert ("jquery", "1.12.4") in _libs("https://x.in/bundle.js", body)
+
+
+def test_detect_every_copy_in_a_bundle():
+    body = b"/*! jQuery v1.12.4 | (c) jQuery Foundation */ var a; /*! jQuery v3.7.1 | (c) OpenJS Foundation */"
+    assert {("jquery", "1.12.4"), ("jquery", "3.7.1")} <= _libs("https://x.in/vendor.js", body)
+
+
+def test_filename_rules_match_the_whole_name_and_skip_build_hashes():
+    assert ("jquery", "3.7.1") in _libs("https://x.in/js/jquery-3.7.1.min.js", b"")
+    assert not {v for l, v in _libs("https://x.in/js/old-jquery-3.7.1.min.js.bak.js", b"") if l == "jquery"}
+    assert not _libs("https://x.in/js/jquery-3f2a91c0d1.js", b"")  # bundler hash, not a version
+
+
+def test_variable_width_lookbehind_rule_is_kept():
+    # lodash rule with (?<=[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,2}), which Python's re cannot compile
+    from tracemap.security.libraries import REPO, load_repository
+    if not REPO.exists():
+        pytest.skip("run: python -m tracemap security fetch")
+    lodash = next(s for s in load_repository() if s.lib == "lodash")
+    assert any(r.after is not None for r in lodash.content)
+    body = b'var VERSION="4.17.21",x;' + b"y" * 50 + b"__lodash_hash_undefined__"
+    assert ("lodash", "4.17.21") in _libs("https://x.in/v.js", body)
+    assert not {v for l, v in _libs("https://x.in/v.js", b'="4.17.21a"' + b"__lodash_hash_undefined__") if l == "lodash"}
+
+
+def test_file_text_wins_over_file_name():
+    # rbi.org.in serves jQuery 3.5.1 under the name jquery-1.7.2.min.js
+    body = b"/*! jQuery v3.5.1 | (c) JS Foundation and other contributors | jquery.org/license */"
+    assert _libs("https://m.rbi.org.in/js/libs/jquery-1.7.2.min.js", body) == {("jquery", "3.5.1")}
+    from tracemap.security.libraries import detect
+    as_retire = {(x.lib, x.version) for x in detect("https://m.rbi.org.in/js/libs/jquery-1.7.2.min.js", body, name_first=True)}
+    assert as_retire == {("jquery", "1.7.2")}  # what the retire.js command-line tool reports
+    assert _libs("https://x.in/jquery-1.12.4.min.js", b"var x;") == {("jquery", "1.12.4")}  # no text: the name is used
