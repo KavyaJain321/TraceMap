@@ -44,7 +44,7 @@ NMI is high when there are many small groups even if they do not match well, so 
 
 ## Results on the full pilot re-scan (6 Dec 2026)
 
-Run: `pilot_50_full`. All 50 sites completed (AJIO bot-blocked us). Each site was scanned with
+Run: `pilot_50_full`. 48 of 50 sites completed (AJIO bot-blocked us; PNB's page did not load because its certificate had expired, so it had no ID links either way). Each site was scanned with
 profiles A, B and A2 on the landing page plus 4 inner pages, with no cookie choice made. This is a
 convenience sample of 10 sites per sector, so read the numbers as a check of the method, not as
 study findings. The edges use the fixed rule (confidence ≥ 0.5, which means the value passed the

@@ -59,11 +59,12 @@ Other commands:
 |---|---|
 | `python -m tracemap.crawl <url>` | Stage 1 only: store a CrawlRecord |
 | `python -m tracemap analyze [scan_id ...]` | Re-run detection, leak matching, graph and findings on stored crawls (no browser) |
-| `python -m tracemap pilot data/corpus/pilot_50.csv` | Batch run with resume and per-sector summary |
+| `python -m tracemap pilot data/corpus/pilot_50.csv [--workers 4] [--interleave] [--retry-errors]` | Batch run with resume and per-sector summary; `--workers` scans several sites at once, each in its own process and browser (`docs/study_runs.md`) |
+| `python -m tracemap stability RUN_A RUN_B [RUN_C]` | Repeat-scan stability between runs: Jaccard, ICC, Kendall's W, Fleiss' kappa, speed-up (`docs/study_runs.md`) |
 | `python -m tracemap lists fetch` | Download tracker lists; versions pinned in `data/lists/manifest.json` |
 | `python -m tracemap diff A B` | Scripts and security headers that changed between two scans of one site (`--fail-on-alert` for monitoring) |
 | `python -m tracemap security fetch` / `security report` | Download library signatures + CISA KEV; print the pilot's vulnerable-library table (`docs/security_checks.md`) |
-| `python -m tracemap corpus fetch` / `build` / `agree` | Build the 1,500-site study list from CrUX India (`docs/corpus.md`) |
+| `python -m tracemap corpus fetch` / `build` / `agree` / `subset` | Build the 1,500-site study list from CrUX India (`docs/corpus.md`); `subset` draws the 200-site stability sample |
 | `python -m tracemap edges sheet` / `agree` / `train` | Hand labels for ID-sharing edges and the edge-confidence model (`docs/edge_labelling.md`) |
 | `python -m tracemap graph --run <folder> [--jackknife]` | Corpus-level ID graph: Leiden communities, null models, ownership (`docs/id_graph.md`) |
 | `python -m tracemap evidence <scan_id>` / `--verify <zip>` | Evidence bundle: BagIt zip with HAR, screenshots, raw data, SHA-256 manifest (`docs/evidence_bundle.md`) |
@@ -120,7 +121,7 @@ tracemap/
   findings.py    plain-English findings with reason codes
   evidence.py    evidence bundle (BagIt zip: HAR, screenshots, JSON, SHA-256 manifest)
   pipeline.py    run_scan / analyze / reanalyze
-  measure/       Stage 6: pilot batch runner, study corpus
+  measure/       Stage 6: parallel batch runner, study corpus, dashboard report, repeat-scan stability
   api/           FastAPI + live progress (SSE)
   storage/       JSON documents, blob store, SQLite index
 frontend/        React UI (case file, leak replay, ID-sharing map, proof drawer, sector dashboard)

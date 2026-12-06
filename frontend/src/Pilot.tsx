@@ -14,6 +14,7 @@ interface GraphSummary {
 }
 interface Report {
   name: string; mode: 'quick' | 'full' | null; finished: boolean; leak_tested_sites: number; issues: Issue[]; graph: GraphSummary | null;
+  progress: { done: number; total: number; workers: number; eta_seconds: number | null; updated: number } | null;
   totals: { sites: number; completed: number; blocked: number; errors: number; median_trackers: number | null; sites_with_trackers: number; sites_with_id_sharing: number; banner_rate: number | null; third_party_observations: number; unlisted_observations: number; unlisted_share: number | null; median_seconds: number | null; issues: Record<string, number>; issues_checked: Record<string, number> };
   sectors: SectorRow[]; companies: { company: string; sites: number; by_sector: Record<string, number> }[];
   unlisted: { domain: string; sites: number }[]; sites: Site[];
@@ -193,6 +194,7 @@ function IssueGrid({ report, pick, onPick }: { report: Report; pick: Pick; onPic
   );
 }
 
+const fmtEta = (s: number) => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`; };
 const f2 = (x: number | null | undefined, d = 2) => (x == null ? '–' : x.toFixed(d));
 const rng = (r: [number, number] | null | undefined, d = 2) => (r ? `${r[0].toFixed(d)}–${r[1].toFixed(d)}` : '–');
 
@@ -296,10 +298,13 @@ export default function Pilot({ run }: { run?: string }) {
         </div>
         <h1 style={{ fontSize: 'clamp(28px, 4.4vw, 48px)', marginTop: 8 }}>What Indian websites load before you click anything</h1>
         <p className="muted" style={{ maxWidth: '70ch' }}>
-          {t.sites} public websites{isPilot ? `, about ${perSector} per sector,` : ''} visited as a phone user with no cookie choice made
+          {report.progress && !report.finished ? report.progress.total : t.sites} public websites{isPilot && report.finished ? `, about ${perSector} per sector,` : ''} visited as a phone user with no cookie choice made
           {full ? ', each by two separate visitors plus a return visit, landing page and up to 4 inner pages.' : ', landing page and a few inner pages.'}
           {isPilot && ' A convenience sample to test the method, not the stratified study.'}
-          {!report.finished && ' The run is still going; this page refreshes itself.'}
+          {!report.finished && (report.progress
+            ? ` Still running: ${report.progress.done} of ${report.progress.total} sites done with ${report.progress.workers} worker${report.progress.workers === 1 ? '' : 's'}`
+              + `${report.progress.eta_seconds != null ? `, about ${fmtEta(report.progress.eta_seconds)} left` : ''}; this page refreshes itself.`
+            : ' The run is still going; this page refreshes itself.')}
         </p>
       </div>
       <div className="ledger">

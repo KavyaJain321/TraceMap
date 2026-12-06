@@ -1,6 +1,6 @@
 # TraceMap test suite
 
-196 tests. Two kinds:
+212 tests (197 fast, 15 end-to-end). Two kinds:
 
 | Kind | Marker | Needs | Time | Run with |
 |---|---|---|---|---|
@@ -40,6 +40,7 @@ score each detector against it, with a negative control for each one:
 | Dead (dangling) domains | `cdn.tm-gone.invalid/chat-widget.js` on the home page | clean.localhost: none |
 | Script changes (`tracemap diff`) | release 2: new third-party script on /login, rebuilt app.js, CSP header removed | two scans of the same release: no changes |
 | Bot walls | blocked.localhost | |
+| Sites that never load | a closed local port (connection refused) | |
 
 To add a check: plant the case in `testbed/server.py`, write it into `ground_truth.json`, assert it
 in `test_testbed_e2e.py`, and add a negative control.
@@ -58,8 +59,10 @@ in `test_testbed_e2e.py`, and add a negative control.
 | `test_corpus_graph.py` | 12 | corpus graph from scan results (own site and own-company domains left out, confidence threshold, site counts), ownership partition, NMI/ARI, planted two-group graph found and stable, disconnected communities split, Leiden and the Louvain fallback both find the planted groups, consensus, rewiring keeps degrees, null-model z high for planted structure and near 0 for a random graph, leave-one-site-out finds a site that drives the graph |
 | `test_api.py` | 12 | SSRF guard, listing, proof lookup, path traversal, event replay, site filter, diff endpoint |
 | `test_report.py` | 2 | pilot report; dashboard issue flags per scan (own-company scripts and domains left out, checks that did not run are None, not False), per-sector counts and denominators, corpus-graph summary, run list API |
-| `test_evidence.py` | 7 | evidence bundle is a valid BagIt bag (manifest covers every payload file, Payload-Oxum, tag manifest), stored files copied byte for byte, same bytes on rebuild, HAR 1.2 required fields (redirects, POST bodies, cookies, failed requests, page refs, time order), findings index points at HAR entries and scripts, missing blobs reported, tampering caught (changed, added, removed files, edited bag-info, path traversal, not a zip), API download with hash header
-| `test_testbed_e2e.py` | 13 | full scans of the testbed against the ground truth above |
+| `test_evidence.py` | 7 | evidence bundle is a valid BagIt bag (manifest covers every payload file, Payload-Oxum, tag manifest), stored files copied byte for byte, same bytes on rebuild, HAR 1.2 required fields (redirects, POST bodies, cookies, failed requests, page refs, time order), findings index points at HAR entries and scripts, missing blobs reported, tampering caught (changed, added, removed files, edited bag-info, path traversal, not a zip), API download with hash header |
+| `test_parallel_runner.py` | 8 | parallel study runner: sector round-robin, every site scanned once with at most N at a time, progress.json, failed sites become error rows and `--retry-errors` replaces them (newest row wins), resume skips finished sites, a crashed worker pool is restarted and its sites queued again, stability subset balanced and reproducible; 1 end-to-end test runs real worker processes on the testbed (port 8767) |
+| `test_stability.py` | 7 | ICC(2,1) against Shrout & Fleiss (1979), Fleiss' kappa against the reference example, Kendall's W against its Spearman relation (with ties), Jaccard, bootstrap CI, run time without idle pauses; two-run comparison (blocked sites left out, own-company domains and low-confidence ID links ignored, speed-up, least stable sites, tracker churn) |
+| `test_testbed_e2e.py` | 14 | full scans of the testbed against the ground truth above; a site that never loads is an error, not a scan with 0 trackers |
 
 `security_helpers.py` builds synthetic crawl records (`record`, `req`, `page`) for the security tests.
 

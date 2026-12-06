@@ -22,7 +22,6 @@ over Louvain). The report states which one was used.
 
 from __future__ import annotations
 
-import csv
 import json
 import math
 import random
@@ -326,13 +325,14 @@ def report_md(a: dict, min_conf: float) -> str:
 
 
 def load_results(run: Path, store) -> list[ScanResult]:
+    from ..measure.pilot import read_rows
+
     out = []
-    with (run / "results.csv").open(encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            if r.get("status") == "done" and r.get("scan_id"):
-                res = store.load_doc(r["scan_id"], "result", ScanResult)
-                if res is not None:
-                    out.append(res)
+    for r in read_rows(run / "results.csv"):
+        if r.get("status") == "done" and r.get("scan_id"):
+            res = store.load_doc(r["scan_id"], "result", ScanResult)
+            if res is not None:
+                out.append(res)
     return out
 
 

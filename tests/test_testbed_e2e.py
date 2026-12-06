@@ -171,6 +171,19 @@ def test_blocked_site_detected(testbed, classifier, tmp_path):
     assert any(f.code == "SCAN_BLOCKED" for f in res.findings)
 
 
+def test_unreachable_site_is_an_error_not_zero_trackers(classifier, tmp_path):
+    """A site whose page never loads (here: nothing listening; on the web e.g. an expired certificate) must not
+    count as a completed scan with 0 trackers."""
+    import socket
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]  # closed again before the scan: connection refused
+    res = asyncio.run(run_scan(f"http://127.0.0.1:{port}/", Store(tmp_path), mode="quick", classifier=classifier,
+                               config=CrawlConfig.quick(dwell_ms=500)))
+    assert res.status == "error" and res.error.startswith("ConnectionError: page did not load")
+    assert "ERR_CONNECTION_REFUSED" in res.error
+
+
 def test_script_change_between_releases(testbed, classifier, tmp_path):
     """Two scans of the shop with a simulated site update in between; `diff` must report exactly it."""
     from tracemap.security.diff import diff_refs

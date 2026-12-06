@@ -82,7 +82,8 @@ Status 6 Dec 2026. Items marked **(team)** need a person; the code side is done.
 - [ ] Re-run `graph --jackknife` after the edge model is trained.
 - [x] **Step 10a, evidence bundle** (6 Dec 2026): per-scan BagIt zip (RFC 8493, written with the standard library instead of adding bagit-python): HAR 1.2 per profile, screenshots, raw JSON, scripts behind security findings, findings index, SHA-256 manifest + tag manifest; `python -m tracemap evidence` / `--verify`, API endpoint, case-file button (`docs/evidence_bundle.md`).
 - [x] **Step 10b, sector dashboard** (6 Dec 2026): run picker; sector x issue grid (5 privacy + 6 security issues, checks that did not run shown as not checked); corpus ID graph panel with the leave-one-site-out check; works on any run folder, so it is ready for the study.
-- [ ] Step 10c: security panel is in the case file already; remaining UI work comes with the score (step 9) and the study.
+- [x] **Step 8a, parallel study runner and stability check** (6 Dec 2026): `pilot --workers N --interleave --retry-errors` (one process and one Chromium per site, crash recovery, resume, progress and ETA on the dashboard); `corpus subset` (200-site stability list); `stability` (Jaccard, ICC(2,1) with bootstrap CI, Kendall's W, Fleiss' kappa per issue). Checked on the 50-site pilot: 4 workers took 54 min instead of 112 (2.1x) with the same findings; it also caught a bug (a site that never loads was counted as 0 trackers) (`docs/study_runs.md`).
+- [ ] Step 10c: security panel is in the case file already; the remaining UI work (score display) comes with step 9.
 
 ## Evaluation (see PANEL_REVIEW.md B6)
 

@@ -199,8 +199,8 @@ def markdown(a: dict) -> str:
 
 
 def run_sites(run: Path, store) -> list[tuple[str, str]]:
-    import csv
-    rows = csv.DictReader((run / "results.csv").open(encoding="utf-8"))
+    from ..measure.pilot import read_rows
+    rows = read_rows(run / "results.csv")
     out = []
     for r in rows:
         if r.get("status") == "done" and r.get("scan_id"):

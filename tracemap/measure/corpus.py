@@ -221,5 +221,46 @@ def agree(per_sector: int = 300) -> None:
     print(f"wrote {STUDY}")
 
 
+STABILITY = CORPUS / "stability_200.csv"
+
+
+def stability_subset(rows: list[dict], n: int = 200, seed: int = RANDOM_SEED) -> list[dict]:
+    """Sites for the repeat-scan stability check: an equal share per sector, spread evenly over the
+    popularity bands within each sector (a band short of sites gives its share to the others)."""
+    rng = random.Random(seed)
+    by: dict[str, dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
+    for r in sorted(rows, key=lambda r: r["url"]):
+        by[r["sector"]][r.get("band", "")].append(r)
+    sectors = sorted(by)
+    out = []
+    for i, sec in enumerate(sectors):
+        want = n // len(sectors) + (1 if i < n % len(sectors) else 0)
+        bands = {b: rng.sample(v, len(v)) for b, v in sorted(by[sec].items())}
+        picked: list[dict] = []
+        while len(picked) < want and any(bands.values()):
+            for b in sorted(bands):  # one per band per round
+                if bands[b] and len(picked) < want:
+                    picked.append(bands[b].pop())
+        out += picked
+    return out
+
+
+def subset(n: int = 200) -> None:
+    if not STUDY.exists():
+        print(f"{STUDY} does not exist yet: run `python -m tracemap corpus agree` first.")
+        return
+    with STUDY.open(encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    chosen = stability_subset(rows, n)
+    with STABILITY.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        w.writerows(chosen)
+    counts = Counter((r["sector"], r.get("band", "")) for r in chosen)
+    print(f"wrote {STABILITY} ({len(chosen)} sites, seed {RANDOM_SEED}): " +
+          ", ".join(f"{s} {sum(v for (ss, _), v in counts.items() if ss == s)}" for s in sorted({s for s, _ in counts})))
+
+
 def main(args) -> None:
-    {"fetch": fetch, "build": lambda: build(args.per_sector), "agree": lambda: agree()}[args.command]()
+    {"fetch": fetch, "build": lambda: build(args.per_sector), "agree": lambda: agree(),
+     "subset": lambda: subset(args.n)}[args.command]()

@@ -7,6 +7,7 @@
     python -m tracemap edges sheet|agree|train
     python -m tracemap graph [--jackknife]
     python -m tracemap evidence <scan_id> | --verify <zip>
+    python -m tracemap stability RUN_A RUN_B [RUN_C]
 """
 
 from __future__ import annotations
@@ -103,11 +104,16 @@ def main() -> None:
     p.add_argument("--limit", type=int)
     p.add_argument("--delay", type=float, default=5.0, help="seconds between sites (politeness)")
     p.add_argument("--name", help="run folder name under var/pilot (default: the CSV file name)")
+    p.add_argument("--workers", type=int, default=1, help="sites scanned at once, each in its own process and browser (study: 4)")
+    p.add_argument("--interleave", action="store_true", help="take sites round-robin across sectors")
+    p.add_argument("--retry-errors", action="store_true", help="scan again the sites that failed in this run")
     p.set_defaults(fn=lambda a: __import__("tracemap.measure.pilot", fromlist=["main"]).main(a))
 
     c = sub.add_parser("corpus", help="build the study corpus from the CrUX India list")
-    c.add_argument("command", choices=["fetch", "build", "agree"])
+    c.add_argument("command", choices=["fetch", "build", "agree", "subset"],
+                   help="subset: draw the repeat-scan stability sites from study_1500.csv")
     c.add_argument("--per-sector", type=int, default=400, help="candidates drawn per sector (build)")
+    c.add_argument("--n", type=int, default=200, help="sites in the stability subset (subset)")
     c.set_defaults(fn=lambda a: __import__("tracemap.measure.corpus", fromlist=["main"]).main(a))
 
     sec = sub.add_parser("security", help="JavaScript library / CVE check data and reports")
@@ -132,6 +138,12 @@ def main() -> None:
     e.add_argument("--out", default="data/labels/edges")
     e.add_argument("--l2", type=float, default=1.0, help="L2 penalty (train)")
     e.set_defaults(fn=lambda a: __import__("tracemap.measure.edge_labels", fromlist=["main"]).main(a))
+
+    st = sub.add_parser("stability", help="repeat-scan stability between runs over the same sites (ICC, Kendall's W, Fleiss' kappa, Jaccard)")
+    st.add_argument("runs", nargs="+", help="two or more run folders (names under var/pilot, or paths)")
+    st.add_argument("--out", help="folder for the report (default: the last run's folder)")
+    st.add_argument("--boot", type=int, default=1000, help="bootstrap resamples for the ICC confidence intervals")
+    st.set_defaults(fn=lambda a: __import__("tracemap.measure.stability", fromlist=["main"]).main(a))
 
     ev = sub.add_parser("evidence", help="evidence bundle for one scan: BagIt zip with HAR, screenshots, JSON, SHA-256 manifest")
     ev.add_argument("scan_id", nargs="?", help="scan id")

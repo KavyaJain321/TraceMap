@@ -131,6 +131,10 @@ async def run_scan(url: str, store: Store, *, mode: str = "full", leak_test: boo
         if leak_test and settings.ethics_approval and not is_local_test_site(url):
             report.notes.append(f"Form test run under ethics approval {settings.ethics_approval}.")
         await analyze(record, report, result, classifier or default_classifier(), prog, store=store)
+        pages = [p for v in record.visits for p in v.pages]
+        if pages and all(p.status == "error" for p in pages):
+            # nothing loaded (expired certificate, DNS failure, refused connection): not a site with 0 trackers
+            raise ConnectionError(f"page did not load: {pages[0].error or 'unknown error'}")
         result.status = "done"
     except Exception as e:  # keep the scan record, surface the error
         result.status, result.error = "error", f"{type(e).__name__}: {e}"

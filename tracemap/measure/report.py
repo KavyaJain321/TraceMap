@@ -6,7 +6,6 @@ at any time (also after `tracemap analyze` improves a detector).
 
 from __future__ import annotations
 
-import csv
 import statistics
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -73,8 +72,9 @@ def build_report(run_dir: Path, store: Store) -> dict:
     rows_path = run_dir / "results.csv"
     if not rows_path.exists():
         return {"name": run_dir.name, "sites": [], "sectors": [], "companies": [], "unlisted": [], "totals": {}}
-    with open(rows_path, encoding="utf-8") as f:
-        rows = list(csv.DictReader(f))
+    from .pilot import read_rows
+
+    rows = read_rows(rows_path)  # one row per site, newest wins (retried sites)
 
     sites, results = [], {}
     for r in rows:
@@ -163,7 +163,18 @@ def build_report(run_dir: Path, store: Store) -> dict:
             "mode": modes.most_common(1)[0][0] if modes else None,
             "leak_tested_sites": sum(s["leak_tested"] for s in ok),
             "finished": (run_dir / "summary.json").exists(),
+            "progress": _progress(run_dir),
             "graph": _graph_summary(run_dir)}
+
+
+def _progress(run_dir: Path) -> dict | None:
+    """progress.json from the batch runner (done, total, workers, ETA), if there is one."""
+    import json
+
+    try:
+        return json.loads((run_dir / "progress.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
 
 
 def _issue_counts(done: list[dict]) -> dict[str, int]:

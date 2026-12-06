@@ -51,18 +51,22 @@ scan was still passive. Each site got the landing page plus 4 inner pages, each 
 profiles A, B and A2 for the shared-ID test. The raw rows are in
 `var/pilot/pilot_50_full/results.csv`.
 
-**Time:** the whole run took 108 minutes. The median site took 131 s, and the slowest median was
+**Time:** the whole run took 112 minutes, from the start of the first scan to the end of the last. The median site took 131 s, and the slowest median was
 157 s (e-commerce).
 
 | | Completed | Median tracking domains | Max | Cookie banner | Sites with cross-company ID links |
 |---|---|---|---|---|---|
 | Government | 10 | 2 | 13 (MyGov) | 2 | 0 |
-| Banking | 10 | 10 | 24 (Axis Bank) | 4 | 4 |
+| Banking | 9 (PNB did not load) | 11 | 24 (Axis Bank) | 4 | 4 |
 | Health | 10 | 15 | 22 (Practo) | 1 | 9 |
 | E-commerce | 9 (AJIO blocked us) | 20 | 61 (Nykaa) | 2 | 6 |
 | Education | 10 | 16.5 | 20 (BYJU'S) | 0 | 8 |
-| **All** | 49 | 13 | | 9 of 49 | 27 of 49 |
+| **All** | 48 | 13.5 | | 9 of 48 | 27 of 48 |
 
+- **PNB corrected (6 Dec 2026):** pnbindia.in's TLS certificate had expired, so no page loaded. The
+  pipeline used to record such a scan as done with 0 trackers; it now records an error
+  ("page did not load: net::ERR_CERT_DATE_INVALID"). The site was rescanned and the table corrected:
+  banking went from 10 completed sites with a median of 10 to 9 with a median of 11.
 - **More tracking domains than the quick run:** e-commerce went from a median of 15 to 20, and
   Nykaa from 42 to 61. The cause is the extra inner pages.
 - **The A/B/A2 test cuts ID links sharply:** the quick run counted 480 shared-ID edges on 38 sites;

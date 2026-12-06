@@ -58,9 +58,15 @@ class Store:
         path = self.root / "blobs" / sha[:2] / sha
         if not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = path.with_suffix(".tmp")
+            # unique temp name: parallel study workers often store the same script (e.g. gtag.js) at once
+            tmp = path.with_name(f"{sha}.{uuid.uuid4().hex[:8]}.tmp")
             tmp.write_bytes(data)
-            tmp.replace(path)
+            try:
+                tmp.replace(path)
+            except OSError:  # another process won the race (Windows refuses to replace an open file)
+                tmp.unlink(missing_ok=True)
+                if not path.exists():
+                    raise
         return sha
 
     def get_blob(self, sha: str) -> bytes | None:

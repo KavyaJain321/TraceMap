@@ -59,8 +59,9 @@ def _site_of(rec: CrawlRecord, res: ScanResult | None) -> str:
 def collect(run: Path, store) -> list[EdgeCandidate]:
     """All candidates from the finished scans of a pilot/study run (results.csv)."""
     out = []
-    with (run / "results.csv").open(encoding="utf-8") as f:
-        rows = [r for r in csv.DictReader(f) if r.get("status") == "done" and r.get("scan_id")]
+    from .pilot import read_rows
+
+    rows = [r for r in read_rows(run / "results.csv") if r.get("status") == "done" and r.get("scan_id")]
     for r in rows:
         rec = store.load_doc(r["scan_id"], "crawl", CrawlRecord)
         res = store.load_doc(r["scan_id"], "result", ScanResult)
