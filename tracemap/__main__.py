@@ -101,6 +101,11 @@ def main() -> None:
     p.add_argument("--delay", type=float, default=5.0, help="seconds between sites (politeness)")
     p.set_defaults(fn=lambda a: __import__("tracemap.measure.pilot", fromlist=["main"]).main(a))
 
+    c = sub.add_parser("corpus", help="build the study corpus from the CrUX India list")
+    c.add_argument("command", choices=["fetch", "build", "agree"])
+    c.add_argument("--per-sector", type=int, default=400, help="candidates drawn per sector (build)")
+    c.set_defaults(fn=lambda a: __import__("tracemap.measure.corpus", fromlist=["main"]).main(a))
+
     args = ap.parse_args()
     args.fn(args)
 

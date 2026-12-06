@@ -19,6 +19,7 @@ Data fetched at runtime (not redistributed; see `data/lists/manifest.json`):
 | EasyList / EasyPrivacy / IndianList | GPL-3.0+ or CC BY-SA 3.0+ |
 | AdGuard Tracking Protection filter | GPL-3.0 |
 | AdGuard cname-trackers | MIT |
+| Chrome UX Report India top list, month 202610 (`zakird/crux-top-lists`; `python -m tracemap corpus fetch`) | CC BY 4.0. `data/corpus/study_candidates.csv` is derived from it (domains and rank buckets). |
 
 Because the NC-SA sources are non-commercial, TraceMap's labelled outputs that contain
 substantial portions of them must be released under CC BY-NC-SA 4.0.

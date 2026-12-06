@@ -66,6 +66,11 @@ Status 6 Dec 2026. Items marked **(team)** need a person; the code side is done.
 | 10 | **Full UI:** security panel, sector dashboard, evidence bundle (HAR + screenshots + JSON + SHA-256 manifest via bagit) | Kartik + Kavya |
 | 11 | **Finish:** paper, dataset release (CC BY-NC-SA where list-derived), India supplement PRs upstream, responsible disclosure (sites + CERT-In, 45-day embargo) | All |
 
+### Second-half progress
+- [x] **Step 1, study corpus candidates** (6 Dec 2026): `python -m tracemap corpus build` -> 2,000 candidates (400 per sector, 4 popularity bands, seed 20261206) from CrUX India 202610; method and coding instructions in `docs/corpus.md`.
+- [ ] **(team)** Two coders label `data/corpus/study_candidates.csv`; run `python -m tracemap corpus agree` (kappa + `study_1500.csv`).
+- [ ] Step 2, security checks incl. CVE/CVSS/KEV/EPSS for JavaScript libraries.
+
 ## Evaluation (see PANEL_REVIEW.md B6)
 
 | Component | Ground truth | Metric |

@@ -1,0 +1,62 @@
+{
+ "filtered": {
+  "excluded_adult_piracy_gambling": 15481
+ },
+ "sectors": {
+  "government": {
+   "candidates": 3323,
+   "drawn": 400,
+   "by_band": {
+    "top10k": 119,
+    "top50k": 95,
+    "top100k": 93,
+    "top1m": 93
+   }
+  },
+  "banking": {
+   "candidates": 1594,
+   "drawn": 400,
+   "by_band": {
+    "top10k": 63,
+    "top50k": 98,
+    "top100k": 96,
+    "top1m": 143
+   }
+  },
+  "health": {
+   "candidates": 14105,
+   "drawn": 400,
+   "by_band": {
+    "top10k": 57,
+    "top50k": 154,
+    "top1m": 95,
+    "top100k": 94
+   }
+  },
+  "ecommerce": {
+   "candidates": 10289,
+   "drawn": 400,
+   "by_band": {
+    "top10k": 111,
+    "top50k": 104,
+    "top100k": 93,
+    "top1m": 92
+   }
+  },
+  "education": {
+   "candidates": 21600,
+   "drawn": 400,
+   "by_band": {
+    "top10k": 117,
+    "top50k": 98,
+    "top100k": 93,
+    "top1m": 92
+   }
+  }
+ },
+ "crux_month": "202610",
+ "domains_in_crux": 732322,
+ "random_seed": 20261206,
+ "seed_brands": 149,
+ "built": "2026-12-06"
+}

@@ -195,3 +195,31 @@ def test_india_supplement_is_well_formed():
             assert d == d.lower() and "/" not in d, d
             assert d not in seen, f"{d} in both {seen.get(d)} and {name}"
             seen[d] = name
+
+
+def test_corpus_auto_sector_and_kappa():
+    from tracemap.measure.corpus import auto_sector, band_of, cohen_kappa, EXCLUDE
+    seeds = {"amazon.in": "ecommerce"}
+    assert auto_sector("amazon.in", seeds) == ("ecommerce", "seed")
+    assert auto_sector("jabalpur.nic.in", {}) == ("government", "suffix")
+    assert auto_sector("aiimsbhopal.edu.in", {}) == ("education", "suffix")
+    assert auto_sector("sbi.bank.in", {}) == ("banking", "suffix")
+    assert auto_sector("gangahospital.com", {}) == ("health", "keyword")
+    assert auto_sector("maha99og.shop", {}) == (None, "")          # keyword only in the ending
+    assert auto_sector("rakbankonline.ae", {}) == (None, "")       # foreign ccTLD
+    assert auto_sector("nimiquestionbank.in", {}) == (None, "")
+    assert EXCLUDE.search("movierulz.com") and not EXCLUDE.search("hdfcbank.com")
+    assert band_of(1000) == band_of(10000) == "top10k" and band_of(50000) == "top50k" and band_of(1000000) == "top1m"
+    assert cohen_kappa(["a", "b", "a", "b"], ["a", "b", "a", "b"]) == 1.0
+    assert abs(cohen_kappa(["a", "a", "b", "b"], ["a", "b", "a", "b"])) < 1e-9
+
+
+def test_corpus_sampling_is_reproducible_and_stratified():
+    from tracemap.measure.corpus import sample
+    best = {f"site{i}hospital.com": (r, f"https://site{i}hospital.com")
+            for i, r in enumerate([1000] * 5 + [50000] * 50 + [100000] * 50 + [500000] * 50)}
+    rows1, info = sample(best, {}, per_sector=40)
+    rows2, _ = sample(best, {}, per_sector=40)
+    assert [r["domain"] for r in rows1] == [r["domain"] for r in rows2]
+    by = info["sectors"]["health"]["by_band"]
+    assert info["sectors"]["health"]["drawn"] == 40 and by["top10k"] == 5   # short band passes its quota on
