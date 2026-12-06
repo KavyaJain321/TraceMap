@@ -57,8 +57,25 @@ def create_app(store: Store | None = None) -> FastAPI:
         return {"scan_id": scan_id}
 
     @app.get("/api/scans")
-    def list_scans(limit: int = 30):
-        return store.list_scans(min(max(limit, 1), 200))
+    def list_scans(limit: int = 30, site: str | None = None):
+        rows = store.list_scans(500 if site else min(max(limit, 1), 200))
+        if site:
+            rows = [r for r in rows if r.get("site") == site and r.get("status") == "done"][:min(max(limit, 1), 200)]
+        return rows
+
+    @app.get("/api/scans/{scan_id}/diff/{other_id}")
+    def diff_scans(scan_id: str, other_id: str):
+        """Script and security-header changes between two scans of the same site (old -> new)."""
+        from ..security.diff import diff_refs
+        scan_dir_or_404(scan_id)
+        scan_dir_or_404(other_id)
+        try:
+            d = diff_refs(scan_id, other_id, store)
+        except FileNotFoundError:
+            raise HTTPException(404, "scan has no saved crawl")
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        return JSONResponse(json.loads(d.model_dump_json()))
 
     @app.get("/api/scans/{scan_id}")
     def get_scan(scan_id: str):

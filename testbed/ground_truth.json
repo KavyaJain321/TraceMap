@@ -122,6 +122,36 @@
       ],
       "finding": "DANGLING_SCRIPT_DOMAIN",
       "severity": "medium"
+    },
+    "release_2_diff": {
+      "_comment": "python -m tracemap diff <scan before POST /__testbed/release/2> <scan after>",
+      "changes": [
+        {
+          "key": "pay-h.localhost/checkout.js",
+          "status": "added",
+          "third_party": true,
+          "sensitive": true
+        },
+        {
+          "key": "shop.localhost/static/app.js",
+          "status": "changed",
+          "third_party": false
+        }
+      ],
+      "new_domains": [
+        "pay-h.localhost"
+      ],
+      "header_changes": [
+        {
+          "name": "content-security-policy-report-only",
+          "before": "default-src 'self'",
+          "after": null
+        }
+      ],
+      "alerts_include": [
+        "pay-h.localhost now runs",
+        "content-security-policy-report-only removed"
+      ]
     }
   },
   "clean.localhost": {

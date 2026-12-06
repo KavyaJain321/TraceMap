@@ -56,3 +56,27 @@ def test_rejects_local_target(client):
     c, _ = client
     r = c.post("/api/scans", json={"url": "http://127.0.0.1:9/"})
     assert r.status_code == 400
+
+
+def test_site_filter_and_diff_endpoint(tmp_path):
+    from tracemap.contracts import Script
+    store = Store(tmp_path)
+
+    def put(sid, t, scripts, site="x.in"):
+        rec = CrawlRecord(crawl_id=sid, input_url=f"https://{site}/", site=site, started_at=t, visits=[
+            Visit(profile="A", started_at=t, pages=[PageVisit(index=0, url=f"https://{site}/", final_url=f"https://{site}/")],
+                  scripts=[Script(url=u, sha256=h, size=10) for u, h in scripts])])
+        store.save_doc(sid, "crawl", rec)
+        store.upsert_scan(sid, url=f"https://{site}/", site=site, status="done", created_at=t)
+
+    put("20260101-000000-aaaaaa", 100.0, [("https://t.com/a.js", "h1")])
+    put("20260102-000000-bbbbbb", 200.0, [("https://t.com/a.js", "h1"), ("https://new.com/n.js", "h2")])
+    put("20260103-000000-cccccc", 300.0, [], site="other.in")
+    c = TestClient(create_app(store))
+    assert [r["scan_id"] for r in c.get("/api/scans?site=x.in").json()] == ["20260102-000000-bbbbbb", "20260101-000000-aaaaaa"]
+    d = c.get("/api/scans/20260102-000000-bbbbbb/diff/20260101-000000-aaaaaa").json()
+    assert d["scan_a"] == "20260101-000000-aaaaaa" and d["new_domains"] == ["new.com"]
+    assert [x["status"] for x in d["changes"]] == ["added"]
+    assert c.get("/api/scans/20260102-000000-bbbbbb/diff/20260103-000000-cccccc").status_code == 400  # different sites
+    assert c.get("/api/scans/20260102-000000-bbbbbb/diff/20990101-000000-zzzzzz").status_code == 404
+    assert c.get("/api/scans/20260102-000000-bbbbbb/diff/..%2Fx").status_code == 404

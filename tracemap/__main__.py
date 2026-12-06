@@ -111,6 +111,13 @@ def main() -> None:
     sec.add_argument("--run", default="var/pilot/pilot_50", help="pilot/study run folder (report)")
     sec.set_defaults(fn=lambda a: __import__("tracemap.security.report", fromlist=["main"]).main(a))
 
+    d = sub.add_parser("diff", help="script/header changes between two scans of one site (PCI DSS 6.4.3/11.6.1)")
+    d.add_argument("scan_a", help="scan id or scan folder")
+    d.add_argument("scan_b", help="scan id or scan folder")
+    d.add_argument("--json", help="also write the diff as JSON to this file")
+    d.add_argument("--fail-on-alert", action="store_true", help="exit with code 2 if there are alerts (for scheduled monitoring)")
+    d.set_defaults(fn=lambda a: __import__("tracemap.security.diff", fromlist=["main"]).main(a))
+
     args = ap.parse_args()
     args.fn(args)
 

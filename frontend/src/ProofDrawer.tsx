@@ -78,6 +78,7 @@ export default function ProofDrawer({ proof, onClose }: { proof: Proof; onClose:
           <>
             <dl className="kv">
               <dt>Method</dt><dd className="mono">{req.method} · {req.resource_type}{req.status ? ` · HTTP ${req.status}` : ''}</dd>
+              {req.failed && <><dt>Result</dt><dd className="mono">failed: {req.failed}</dd></>}
               <dt>Sent by</dt><dd className="mono">{req.initiator.stack_urls[0] ?? req.initiator.url ?? req.initiator.type}</dd>
               <dt>On page</dt><dd className="mono">{req.page_url}</dd>
               <dt>Browser profile</dt><dd>{req.profile === 'L' ? 'Leak test visitor' : `Visitor ${req.profile}`}</dd>

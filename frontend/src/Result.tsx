@@ -3,6 +3,7 @@ import { api, CATEGORY_LABEL, Finding, LibraryUse, ScanResult, who } from './api
 import LeakReplay from './LeakReplay';
 import NetworkGraph from './NetworkGraph';
 import ProofDrawer, { Proof } from './ProofDrawer';
+import SecurityChecksView from './SecurityChecks';
 
 type Tab = 'findings' | 'replay' | 'network' | 'companies' | 'security';
 
@@ -72,6 +73,9 @@ function fixedLabel(b?: string | null) {
 function nvdLink(id: string) {
   return id.startsWith('CVE-') ? `https://nvd.nist.gov/vuln/detail/${id}` : `https://github.com/advisories/${id}`;
 }
+
+const SECURITY_CODES = new Set(['VULNERABLE_LIBRARY', 'HTTPS_MISSING', 'MIXED_CONTENT', 'COOKIE_FLAGS', 'REFERRER_LEAK', 'SECURITY_HEADERS',
+  'SRI_SENSITIVE_PAGE', 'SRI_PUBLIC_CDN', 'SRI_MISMATCH', 'DANGLING_SCRIPT_DOMAIN', 'DANGLING_DOMAIN']);
 
 function Security({ libs }: { libs: LibraryUse[] }) {
   if (libs.length === 0) return <div className="empty">No known JavaScript library versions were recognised in this site's scripts.</div>;
@@ -148,7 +152,7 @@ export default function Result({ r }: { r: ScanResult }) {
     ['replay', 'Leak replay', leakEvents.length],
     ['network', 'ID-sharing map', r.graph.edges.filter((e) => e.kind === 'shared_id').length],
     ['companies', 'Companies', s.third_parties],
-    ['security', 'Security', (r.libraries ?? []).filter((u) => u.vulns.length > 0).length],
+    ['security', 'Security', r.findings.filter((f) => SECURITY_CODES.has(f.code)).length],
   ];
 
   return (
@@ -193,7 +197,12 @@ export default function Result({ r }: { r: ScanResult }) {
         <NetworkGraph r={r} onEdgeProof={(ids, title) => setProof({ scanId: r.scan_id, requestIds: ids, title, canaries: [] })} />
       )}
       {tab === 'companies' && <Companies r={r} />}
-      {tab === 'security' && <Security libs={r.libraries ?? []} />}
+      {tab === 'security' && (
+        <>
+          <SecurityChecksView r={r} onProof={(ids, title) => setProof({ scanId: r.scan_id, requestIds: ids, title, canaries: [] })} />
+          <Security libs={r.libraries ?? []} />
+        </>
+      )}
 
       {proof && <ProofDrawer proof={proof} onClose={() => setProof(null)} />}
     </>

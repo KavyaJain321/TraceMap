@@ -34,10 +34,32 @@ export interface LibraryUse {
   library: string; version: string; npm?: string | null; scripts: string[]; domains: string[]; first_party: boolean;
   detected_by: string[]; vulns: LibraryVuln[]; notes?: LibraryVuln[]; end_of_life?: boolean; fixed_in?: string | null;
 }
+export interface HeaderCheck {
+  check: string; status: 'pass' | 'warn' | 'fail' | 'info' | 'n/a'; detail: string; cwe?: string | null; owasp?: string | null; request_ids: string[];
+}
+export interface SriIssue {
+  page_url: string; sensitive: string[]; src: string; domain: string; has_integrity: boolean; integrity_matches?: boolean | null; static: boolean;
+}
+export interface DanglingDomain {
+  domain: string; hosts: string[]; urls: string[]; resource_types: string[]; error: string; registered?: boolean | null;
+  rdap_status?: string | null; request_ids: string[];
+}
+export interface SecurityChecks {
+  page_url?: string | null; headers: HeaderCheck[]; sri: SriIssue[]; sri_recorded: boolean; dangling: DanglingDomain[];
+}
+export interface ScriptChange {
+  key: string; status: 'added' | 'removed' | 'changed'; domain: string; third_party: boolean; url_a?: string | null; url_b?: string | null;
+  size_a?: number | null; size_b?: number | null; pages: string[]; sensitive: boolean;
+}
+export interface ScriptDiff {
+  site: string; scan_a: string; scan_b: string; time_a: number; time_b: number; pages_compared: string[];
+  pages_only_a: string[]; pages_only_b: string[]; changes: ScriptChange[]; unchanged: number; inline_a: number; inline_b: number;
+  new_domains: string[]; gone_domains: string[]; header_changes: { name: string; before?: string | null; after?: string | null }[]; alerts: string[];
+}
 export interface ScanResult {
   scan_id: string; url: string; site: string; mode: string; status: 'running' | 'queued' | 'done' | 'error';
   error?: string | null; created_at: number; finished_at?: number | null; summary: Summary; findings: Finding[];
-  parties: Party[]; risky_scripts: RiskyScript[]; libraries?: LibraryUse[];
+  parties: Party[]; risky_scripts: RiskyScript[]; libraries?: LibraryUse[]; security?: SecurityChecks;
   leaks: { tested: boolean; pages_tried: string[]; fields: FieldFilled[]; canaries: Canary[]; leaks: LeakEvent[]; notes: string[] };
   graph: { nodes: GraphNode[]; edges: GraphEdge[]; notes: string[] };
   screenshot_sha256?: string | null;
@@ -47,7 +69,7 @@ export interface ProgressEvent { stage: string; message: string; t: number; pct?
 export interface CapturedRequest {
   request_id: string; url: string; method: string; resource_type: string; profile: string; page_url?: string | null;
   initiator: { type: string; url?: string | null; stack_urls: string[] }; headers: Record<string, string>;
-  post_data?: string | null; status?: number | null; t: number; absolute_time: number; redirect_from?: string | null;
+  post_data?: string | null; status?: number | null; failed?: string | null; t: number; absolute_time: number; redirect_from?: string | null;
 }
 export interface StartScan { url: string; mode: 'quick' | 'full'; leak_test: boolean; consent: 'none' | 'optIn' | 'optOut'; device: 'mobile' | 'desktop' }
 
@@ -65,6 +87,9 @@ export const api = {
     fetch('/api/scans', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then((r) => json<{ scan_id: string }>(r)),
   list: () => fetch('/api/scans?limit=30').then((r) => json<ScanRow[]>(r)),
+  listSite: (site: string) => fetch(`/api/scans?limit=50&site=${encodeURIComponent(site)}`).then((r) => json<ScanRow[]>(r)),
+  diff: (id: string, other: string) =>
+    fetch(`/api/scans/${encodeURIComponent(id)}/diff/${encodeURIComponent(other)}`).then((r) => json<ScriptDiff>(r)),
   get: (id: string) => fetch(`/api/scans/${encodeURIComponent(id)}`).then((r) => json<ScanResult>(r)),
   request: (id: string, rid: string) =>
     fetch(`/api/scans/${encodeURIComponent(id)}/requests/${encodeURIComponent(rid)}`).then((r) => json<CapturedRequest>(r)),

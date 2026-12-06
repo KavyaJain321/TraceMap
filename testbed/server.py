@@ -13,6 +13,13 @@ Third parties:
   leaky-d      "form helper": sends sha256(email) on blur, base64(+91 phone) in POST body
   replay-f     session replay: records input values, posts them URL-encoded
   widget-g     chat widget iframe: sends base64url(email) typed inside the iframe
+  pay-h        appears only in "release 2" (see below)
+  tm-gone.invalid  dangling: a chat widget whose domain no longer resolves
+
+Release switch (ground truth for `python -m tracemap diff`): POST /__testbed/release/2 on
+shop.localhost (or TestbedServer.set_release(2)) simulates a site update: app.js is rebuilt, the
+login page gains a script from a new third party (pay-h, a stand-in for a skimmer) and the
+report-only CSP header disappears. POST /__testbed/release/1 restores the original.
 """
 
 from __future__ import annotations
@@ -54,6 +61,7 @@ CLEAN_HEADERS = {
 
 def make_app(port: int) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.release = 1
     base = lambda host: f"http://{host}.localhost:{port}"  # noqa: E731
 
     # ------------------------------------------------------------------ page templates
@@ -196,13 +204,23 @@ document.querySelector('input').addEventListener('change',function(e){{
             await request.body()
 
         if name == "shop":
+            rel = app.state.release
+            if request.method == "POST" and p.startswith("/__testbed/release/"):
+                app.state.release = 2 if p.endswith("/2") else 1
+                return PlainTextResponse(f"release {app.state.release}")
             if p in shop_pages:
-                r = HTMLResponse(shop_page(*shop_pages[p]), headers=SHOP_HEADERS)
+                title, body = shop_pages[p]
+                headers = dict(SHOP_HEADERS)
+                if rel == 2:
+                    headers.pop("Content-Security-Policy-Report-Only")
+                    if p == "/login":
+                        body += '<script src="' + base("pay-h") + '/checkout.js"></script>'
+                r = HTMLResponse(shop_page(title, body), headers=headers)
                 if p == "/":
                     r.headers.append("set-cookie", "shop_session=s3ss10n; Path=/")  # no HttpOnly: planted weakness
                 return r
             if p == "/static/app.js":
-                return js(first_party_js)
+                return js(first_party_js + (" /* release 2 build */" if rel == 2 else ""))
             # stand-ins carrying real version banners (not the real libraries): ground truth for the
             # library/CVE check. jQuery 1.12.4 has published CVEs; Bootstrap 5.3.3 is the negative control.
             if p == "/static/vendor/jquery-1.12.4.min.js":
@@ -251,6 +269,9 @@ document.querySelector('input').addEventListener('change',function(e){{
                 return js(replay_js)
             if p == "/rec":
                 return PlainTextResponse("ok", headers={"Access-Control-Allow-Origin": "*"})
+        elif name == "pay-h":
+            if p == "/checkout.js":
+                return js("window.__payH = 'release 2';")
         elif name == "widget-g":
             if p == "/chat":
                 return HTMLResponse(widget_html)
@@ -268,8 +289,12 @@ class TestbedServer:
 
     def __init__(self, port: int = DEFAULT_PORT):
         self.port = port
-        self._server = uvicorn.Server(uvicorn.Config(make_app(port), host="127.0.0.1", port=port, log_level="warning"))
+        self.app = make_app(port)
+        self._server = uvicorn.Server(uvicorn.Config(self.app, host="127.0.0.1", port=port, log_level="warning"))
         self._thread = threading.Thread(target=self._server.run, daemon=True)
+
+    def set_release(self, n: int) -> None:
+        self.app.state.release = n
 
     def url(self, site: str, path: str = "/") -> str:
         return f"http://{site}.localhost:{self.port}{path}"

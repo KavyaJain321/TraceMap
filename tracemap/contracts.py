@@ -380,6 +380,50 @@ class RiskResult(_M):
     reasons: list[str] = Field(default_factory=list)
 
 
+class ScriptChange(_M):
+    """One script that appeared, disappeared or changed between two scans of the same site."""
+
+    key: str  # host + path with build hashes replaced by *, so app.3f2a91c0.js matches app.77b0e1d2.js
+    status: Literal["added", "removed", "changed"]
+    domain: str
+    third_party: bool
+    url_a: str | None = None
+    url_b: str | None = None
+    sha_a: list[str] = Field(default_factory=list)
+    sha_b: list[str] = Field(default_factory=list)
+    size_a: int | None = None
+    size_b: int | None = None
+    pages: list[str] = Field(default_factory=list)  # page paths (on pages both scans visited)
+    sensitive: bool = False  # on a login/payment page
+
+
+class HeaderChange(_M):
+    name: str
+    before: str | None
+    after: str | None
+
+
+class ScriptDiff(_M):
+    """`python -m tracemap diff A B`: what changed in a site's scripts between two scans (PCI DSS 6.4.3 / 11.6.1)."""
+
+    site: str
+    scan_a: str
+    scan_b: str
+    time_a: float
+    time_b: float
+    pages_compared: list[str] = Field(default_factory=list)
+    pages_only_a: list[str] = Field(default_factory=list)
+    pages_only_b: list[str] = Field(default_factory=list)
+    changes: list[ScriptChange] = Field(default_factory=list)
+    unchanged: int = 0
+    inline_a: int = 0  # inline scripts are counted, not compared (they carry per-visit tokens)
+    inline_b: int = 0
+    new_domains: list[str] = Field(default_factory=list)
+    gone_domains: list[str] = Field(default_factory=list)
+    header_changes: list[HeaderChange] = Field(default_factory=list)
+    alerts: list[str] = Field(default_factory=list)  # plain-language lines for the most important changes
+
+
 class ScanResult(_M):
     schema_version: str = SCHEMA_VERSION
     scan_id: str

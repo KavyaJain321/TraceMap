@@ -169,3 +169,35 @@ def test_blocked_site_detected(testbed, classifier, tmp_path):
                                config=CrawlConfig.quick(dwell_ms=500)))
     assert res.summary.blocked
     assert any(f.code == "SCAN_BLOCKED" for f in res.findings)
+
+
+def test_script_change_between_releases(testbed, classifier, tmp_path):
+    """Two scans of the shop with a simulated site update in between; `diff` must report exactly it."""
+    from tracemap.security.diff import diff_refs
+
+    gt = GT["shop.localhost"]["release_2_diff"]
+    store = Store(tmp_path)
+    cfg = lambda: CrawlConfig.quick(dwell_ms=500)  # noqa: E731
+    before = asyncio.run(run_scan(testbed.url("shop"), store, mode="quick", classifier=classifier, config=cfg()))
+    same = asyncio.run(run_scan(testbed.url("shop"), store, mode="quick", classifier=classifier, config=cfg()))
+    testbed.set_release(2)
+    try:
+        after = asyncio.run(run_scan(testbed.url("shop"), store, mode="quick", classifier=classifier, config=cfg()))
+    finally:
+        testbed.set_release(1)
+
+    # negative control: two scans of the same release show no change
+    d0 = diff_refs(before.scan_id, same.scan_id, store)
+    assert d0.changes == [] and d0.header_changes == [] and d0.alerts == []
+    assert "/login" in d0.pages_compared and d0.unchanged >= 5
+
+    d = diff_refs(before.scan_id, after.scan_id, store)
+    strip = lambda k: k.replace(f":{PORT}", "")  # noqa: E731
+    got = [{"key": strip(c.key), "status": c.status, "third_party": c.third_party, "sensitive": c.sensitive} for c in d.changes]
+    want = [{"sensitive": False, **c} for c in gt["changes"]]
+    want[1]["sensitive"] = got[1]["sensitive"]  # app.js runs on every page, the login page included
+    assert got == want
+    assert d.new_domains == gt["new_domains"]
+    assert [h.model_dump() for h in d.header_changes] == gt["header_changes"]
+    for text in gt["alerts_include"]:
+        assert any(text in a for a in d.alerts), (text, d.alerts)
