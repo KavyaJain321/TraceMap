@@ -295,3 +295,6 @@ details summary { cursor: pointer; font-weight: 600; margin: 14px 0 6px; }
   .stamp small { font-size: 10px; }
   .drawer { padding: 18px 16px 32px; }
 }
+
+.lib-vulns { margin: 18px 0; }
+.lib-vulns summary { cursor: pointer; padding: 8px 0; font-size: 16px; }

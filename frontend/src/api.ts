@@ -23,12 +23,21 @@ export interface LeakEvent {
 export interface Summary {
   pages_visited: number; requests: number; third_parties: number; trackers: number; companies: number;
   tracking_cookies: number; leaks: number; leak_recipients: number; shared_id_edges: number; risky_scripts: number;
-  blocked: boolean; consent_banner: boolean;
+  blocked: boolean; consent_banner: boolean; vulnerable_libraries?: number; known_exploited?: number;
+}
+export interface LibraryVuln {
+  id: string; cves: string[]; ghsa?: string | null; summary?: string | null; cwe: string[]; below?: string | null;
+  cvss_score?: number | null; cvss_vector?: string | null; cvss_rating?: string | null; kev: boolean;
+  kev_date_added?: string | null; kev_ransomware: boolean; epss?: number | null; epss_percentile?: number | null; info: string[];
+}
+export interface LibraryUse {
+  library: string; version: string; npm?: string | null; scripts: string[]; domains: string[]; first_party: boolean;
+  detected_by: string[]; vulns: LibraryVuln[]; notes?: LibraryVuln[]; end_of_life?: boolean; fixed_in?: string | null;
 }
 export interface ScanResult {
   scan_id: string; url: string; site: string; mode: string; status: 'running' | 'queued' | 'done' | 'error';
   error?: string | null; created_at: number; finished_at?: number | null; summary: Summary; findings: Finding[];
-  parties: Party[]; risky_scripts: RiskyScript[];
+  parties: Party[]; risky_scripts: RiskyScript[]; libraries?: LibraryUse[];
   leaks: { tested: boolean; pages_tried: string[]; fields: FieldFilled[]; canaries: Canary[]; leaks: LeakEvent[]; notes: string[] };
   graph: { nodes: GraphNode[]; edges: GraphEdge[]; notes: string[] };
   screenshot_sha256?: string | null;

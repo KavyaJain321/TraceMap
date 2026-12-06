@@ -5,7 +5,8 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from .contracts import (CrawlRecord, DetectedParty, Finding, LeakReport, RiskyScript, ScanSummary, SiteGraph)
+from .contracts import (CrawlRecord, DetectedParty, Finding, LeakReport, LibraryUse, RiskyScript, ScanSummary,
+                        SiteGraph)
 
 FLAG_TEXT = {
     "canvas_fp": "drew hidden text on a canvas and read it back (canvas fingerprinting)",
@@ -50,7 +51,8 @@ def _enc(e: str) -> str:
 
 
 def build_findings(record: CrawlRecord, parties: list[DetectedParty], scripts: list[RiskyScript],
-                   leaks: LeakReport, graph: SiteGraph) -> tuple[list[Finding], ScanSummary]:
+                   leaks: LeakReport, graph: SiteGraph, libraries: list[LibraryUse] | None = None
+                   ) -> tuple[list[Finding], ScanSummary]:
     site = record.site
     out: list[Finding] = []
     third = [p for p in parties if not p.first_party]
@@ -178,6 +180,11 @@ def build_findings(record: CrawlRecord, parties: list[DetectedParty], scripts: l
                            title="The test email/phone typed into this site's forms was not seen going to other companies.",
                            detail="Server-side sharing after submission cannot be observed from the browser."))
 
+    # --- JavaScript libraries with published vulnerabilities (passive: versions read from the scripts)
+    vulnerable = [u for u in (libraries or []) if u.vulns]
+    for u in vulnerable:
+        out.append(_library_finding(u))
+
     order = {"high": 0, "medium": 1, "low": 2, "info": 3}
     out.sort(key=lambda f: order[f.severity])
 
@@ -191,5 +198,42 @@ def build_findings(record: CrawlRecord, parties: list[DetectedParty], scripts: l
         pages_visited=len(a.pages) if a else 0, requests=sum(len(v.requests) for v in record.visits),
         third_parties=len(third), trackers=len(trackers), companies=len(owners), tracking_cookies=tracking_cookies,
         leaks=len(third_leaks), leak_recipients=len(by_recipient), shared_id_edges=len([e for e in shared if not e.same_entity]),
-        risky_scripts=len([s for s in scripts if s.domain != site]), blocked=blocked, consent_banner=banner)
+        risky_scripts=len([s for s in scripts if s.domain != site]), blocked=blocked, consent_banner=banner,
+        vulnerable_libraries=len(vulnerable), known_exploited=len({v.id for u in vulnerable for v in u.vulns if v.kev}))
     return out, summary
+
+
+LIB_NAMES = {"jquery": "jQuery", "jquery-ui": "jQuery UI", "DOMPurify": "DOMPurify", "bootstrap": "Bootstrap",
+             "nextjs": "Next.js", "moment.js": "Moment.js", "underscore.js": "Underscore", "angularjs": "AngularJS",
+             "ua-parser-js": "UAParser.js", "video.js": "Video.js", "vue": "Vue"}
+
+
+def _library_finding(u: LibraryUse) -> Finding:
+    name = LIB_NAMES.get(u.library, u.library)
+    scored = [v for v in u.vulns if v.cvss_score is not None]
+    top = max(scored, key=lambda v: v.cvss_score) if scored else None
+    kev = [v for v in u.vulns if v.kev]
+    epss = max((v.epss for v in u.vulns if v.epss is not None), default=None)
+    n = len(u.vulns)
+    if kev or (top and top.cvss_score >= 9):
+        sev = "high"
+    elif top and top.cvss_score >= 7:
+        sev = "medium"
+    else:
+        sev = "low"
+    where = "the site's own server" if u.first_party else ", ".join(u.domains[:2]) or "an inline script"
+    title = (f"{name} {u.version} (from {where}) has {n} published vulnerabilit{'y' if n == 1 else 'ies'}"
+             + (f"; highest CVSS {top.cvss_score} {top.cvss_rating}" if top else "")
+             + (f"; {len(kev)} on CISA's known-exploited list" if kev else "")
+             + ("; this version line is end of life (no more security fixes)." if u.end_of_life else "."))
+    worst = sorted(u.vulns, key=lambda v: (not v.kev, -(v.cvss_score or 0)))[:3]
+    parts = [f"{v.id}" + (f" (CVSS {v.cvss_score})" if v.cvss_score is not None else "")
+             + (" [exploited in the wild, CISA KEV]" if v.kev else "") + (f": {v.summary[:90]}" if v.summary else "")
+             for v in worst]
+    detail = ("; ".join(parts) + (f"; and {n - 3} more" if n > 3 else "") + ". "
+              + (f"Fixed in {u.fixed_in}. " if u.fixed_in else "")
+              + (f"Highest EPSS (chance of exploitation in 30 days): {epss:.1%}. " if epss is not None else "")
+              + "A known vulnerability is not proof the site can be attacked: it depends on how the site uses the "
+                "library, and some advisories only apply when the library runs on a server. Script: "
+              + (u.scripts[0] if u.scripts else "?"))
+    return Finding(severity=sev, code="VULNERABLE_LIBRARY", title=title, detail=detail)

@@ -61,6 +61,8 @@ Other commands:
 | `python -m tracemap analyze [scan_id ...]` | Re-run detection, leak matching, graph and findings on stored crawls (no browser) |
 | `python -m tracemap pilot data/corpus/pilot_50.csv` | Batch run with resume and per-sector summary |
 | `python -m tracemap lists fetch` | Download tracker lists; versions pinned in `data/lists/manifest.json` |
+| `python -m tracemap security fetch` / `security report` | Download library signatures + CISA KEV; print the pilot's vulnerable-library table (`docs/security_checks.md`) |
+| `python -m tracemap corpus fetch` / `build` / `agree` | Build the 1,500-site study list from CrUX India (`docs/corpus.md`) |
 | `python -m testbed` | Local test website with planted trackers and leaks (`http://shop.localhost:8765/`) |
 
 ### Settings (environment variables)
@@ -73,6 +75,7 @@ Other commands:
 | `TRACEMAP_CANARY_PHONES` | **Team-owned** 10-digit numbers. Empty = phone fields are skipped on real sites (a random number could be a real person's). |
 | `TRACEMAP_DATA_DIR` | Where scans are stored (default `var/`). |
 | `TRACEMAP_ALLOW_LOCAL=1` / `serve --allow-local` | Allow scanning `*.localhost` (testbed demo only). |
+| `TRACEMAP_VULN_LOOKUPS=0` | Library check uses only cached CVSS/EPSS answers (no calls to OSV.dev / FIRST.org). |
 | `data/corpus/optout.txt` | Sites whose owners asked not to be studied (one domain per line); scans of them are refused. |
 
 ## Mid-semester demo script

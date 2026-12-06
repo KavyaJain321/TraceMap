@@ -166,6 +166,45 @@ class RiskyScript(_M):
     evidence: dict[str, list[str]] = Field(default_factory=dict)  # flag -> APIs that triggered it
 
 
+class LibraryVuln(_M):
+    """One published advisory affecting a detected library version."""
+
+    id: str  # first CVE, else the GitHub advisory id
+    cves: list[str] = Field(default_factory=list)
+    ghsa: str | None = None
+    summary: str | None = None
+    cwe: list[str] = Field(default_factory=list)
+    below: str | None = None  # first fixed version
+    at_or_above: str | None = None
+    retire_severity: str | None = None
+    cvss_score: float | None = None
+    cvss_vector: str | None = None
+    cvss_rating: str | None = None  # Low/Medium/High/Critical
+    cvss_source: str | None = None
+    kev: bool = False  # on CISA's Known Exploited Vulnerabilities list
+    kev_date_added: str | None = None
+    kev_ransomware: bool = False
+    epss: float | None = None  # FIRST.org probability of exploitation in the next 30 days
+    epss_percentile: float | None = None
+    info: list[str] = Field(default_factory=list)
+
+
+class LibraryUse(_M):
+    """A JavaScript library version found in the page's scripts (retire.js signatures)."""
+
+    library: str
+    version: str
+    npm: str | None = None
+    scripts: list[str] = Field(default_factory=list)  # script URLs it was found in (first 5)
+    domains: list[str] = Field(default_factory=list)
+    first_party: bool = False  # served from the site's own domain
+    detected_by: list[str] = Field(default_factory=list)  # uri | filename | filecontent | hash
+    vulns: list[LibraryVuln] = Field(default_factory=list)  # advisories with a CVE or GitHub advisory id only
+    notes: list[LibraryVuln] = Field(default_factory=list)  # end-of-life notices and bug reports without an id
+    end_of_life: bool = False
+    fixed_in: str | None = None  # lowest version that fixes every listed advisory
+
+
 # --------------------------------------------------------------------------- Stage 3: ID-flow graph
 
 
@@ -271,6 +310,8 @@ class ScanSummary(_M):
     leak_recipients: int = 0
     shared_id_edges: int = 0
     risky_scripts: int = 0
+    vulnerable_libraries: int = 0
+    known_exploited: int = 0
     blocked: bool = False
     consent_banner: bool = False
 
@@ -298,6 +339,7 @@ class ScanResult(_M):
     findings: list[Finding] = Field(default_factory=list)
     parties: list[DetectedParty] = Field(default_factory=list)
     risky_scripts: list[RiskyScript] = Field(default_factory=list)
+    libraries: list[LibraryUse] = Field(default_factory=list)
     leaks: LeakReport = Field(default_factory=LeakReport)
     graph: SiteGraph = Field(default_factory=SiteGraph)
     risk: RiskResult | None = None

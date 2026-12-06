@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { api, CATEGORY_LABEL, Finding, ScanResult, who } from './api';
+import { api, CATEGORY_LABEL, Finding, LibraryUse, ScanResult, who } from './api';
 import LeakReplay from './LeakReplay';
 import NetworkGraph from './NetworkGraph';
 import ProofDrawer, { Proof } from './ProofDrawer';
 
-type Tab = 'findings' | 'replay' | 'network' | 'companies';
+type Tab = 'findings' | 'replay' | 'network' | 'companies' | 'security';
 
 function Verdict({ r }: { r: ScanResult }) {
   const s = r.summary;
@@ -63,6 +63,75 @@ function Companies({ r }: { r: ScanResult }) {
   );
 }
 
+function fixedLabel(b?: string | null) {
+  if (!b) return '–';
+  if (b.includes('.999')) { const m = b.split('.')[0]; return `no ${m}.x fix (end of life)`; }
+  return b;
+}
+
+function nvdLink(id: string) {
+  return id.startsWith('CVE-') ? `https://nvd.nist.gov/vuln/detail/${id}` : `https://github.com/advisories/${id}`;
+}
+
+function Security({ libs }: { libs: LibraryUse[] }) {
+  if (libs.length === 0) return <div className="empty">No known JavaScript library versions were recognised in this site's scripts.</div>;
+  const vulnerable = libs.filter((u) => u.vulns.length > 0);
+  return (
+    <>
+      <p className="hint" style={{ maxWidth: 760 }}>
+        Library versions are read from the script files the site sent to the browser (retire.js signatures). Each version is matched
+        to published advisories (CVE), scored with CVSS, checked against CISA's list of vulnerabilities exploited in the wild, and given
+        an EPSS chance of exploitation. A known vulnerability is not proof the site can be attacked: that depends on how the site uses the library.
+        Nothing was sent to the site to test it.
+      </p>
+      <div className="table-wrap">
+        <table className="table">
+          <thead><tr><th>Library</th><th>Served from</th><th className="num">Advisories</th><th>Worst</th><th>Fixed in</th></tr></thead>
+          <tbody>
+            {libs.map((u) => {
+              const worst = Math.max(...u.vulns.map((v) => v.cvss_score ?? 0), 0);
+              return (
+                <tr key={u.library + u.version}>
+                  <td><b>{u.library}</b> <span className="mono">{u.version}</span>{u.end_of_life && <div className="faint" style={{ fontSize: 12 }}>end of life: no more security fixes</div>}</td>
+                  <td>{u.first_party ? 'site\'s own server' : u.domains.join(', ') || 'inline script'}</td>
+                  <td className="num">{u.vulns.length || <span className="faint">0</span>}</td>
+                  <td>{u.vulns.some((v) => v.kev) ? <span className="sev high">Exploited (KEV)</span> : worst ? `CVSS ${worst}` : <span className="faint">none known</span>}</td>
+                  <td className="mono">{u.fixed_in ?? '–'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {vulnerable.map((u) => (
+        <details key={'d' + u.library + u.version} className="lib-vulns" open={vulnerable.length === 1}>
+          <summary><b>{u.library} {u.version}</b>: {u.vulns.length} advisor{u.vulns.length === 1 ? 'y' : 'ies'}</summary>
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>Advisory</th><th>What</th><th className="num">CVSS</th><th>Exploited?</th><th className="num">EPSS</th><th>Fixed in</th></tr></thead>
+              <tbody>
+                {[...u.vulns].sort((a, b) => Number(b.kev) - Number(a.kev) || (b.cvss_score ?? 0) - (a.cvss_score ?? 0)).map((v) => (
+                  <tr key={v.id}>
+                    <td className="mono"><a href={nvdLink(v.id)} target="_blank" rel="noreferrer">{v.id}</a></td>
+                    <td style={{ fontSize: 14 }}>{v.summary ?? ''}{v.cwe.length > 0 && <div className="faint" style={{ fontSize: 12 }}>{v.cwe.join(', ')}</div>}</td>
+                    <td className="num" title={v.cvss_vector ?? ''}>{v.cvss_score ?? '–'}{v.cvss_rating && <div className="faint" style={{ fontSize: 12 }}>{v.cvss_rating}</div>}</td>
+                    <td>{v.kev ? <span className="sev high" title={`Added to CISA KEV ${v.kev_date_added ?? ''}`}>Yes, CISA KEV</span> : <span className="faint">not on KEV</span>}</td>
+                    <td className="num">{v.epss != null ? `${(v.epss * 100).toFixed(1)}%` : '–'}</td>
+                    <td className="mono">{fixedLabel(v.below)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {(u.notes ?? []).length > 0 && (
+            <p className="faint" style={{ fontSize: 14 }}>Also listed by retire.js without a CVE or advisory id: {(u.notes ?? []).map((n) => n.summary).join('; ')}</p>
+          )}
+        </details>
+      ))}
+    </>
+  );
+}
+
 export default function Result({ r }: { r: ScanResult }) {
   const [tab, setTab] = useState<Tab>('findings');
   const [proof, setProof] = useState<Proof | null>(null);
@@ -79,6 +148,7 @@ export default function Result({ r }: { r: ScanResult }) {
     ['replay', 'Leak replay', leakEvents.length],
     ['network', 'ID-sharing map', r.graph.edges.filter((e) => e.kind === 'shared_id').length],
     ['companies', 'Companies', s.third_parties],
+    ['security', 'Security', (r.libraries ?? []).filter((u) => u.vulns.length > 0).length],
   ];
 
   return (
@@ -123,6 +193,7 @@ export default function Result({ r }: { r: ScanResult }) {
         <NetworkGraph r={r} onEdgeProof={(ids, title) => setProof({ scanId: r.scan_id, requestIds: ids, title, canaries: [] })} />
       )}
       {tab === 'companies' && <Companies r={r} />}
+      {tab === 'security' && <Security libs={r.libraries ?? []} />}
 
       {proof && <ProofDrawer proof={proof} onClose={() => setProof(null)} />}
     </>

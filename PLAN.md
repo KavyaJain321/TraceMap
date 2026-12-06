@@ -69,7 +69,9 @@ Status 6 Dec 2026. Items marked **(team)** need a person; the code side is done.
 ### Second-half progress
 - [x] **Step 1, study corpus candidates** (6 Dec 2026): `python -m tracemap corpus build` -> 2,000 candidates (400 per sector, 4 popularity bands, seed 20261206) from CrUX India 202610; method and coding instructions in `docs/corpus.md`.
 - [ ] **(team)** Two coders label `data/corpus/study_candidates.csv`; run `python -m tracemap corpus agree` (kappa + `study_1500.csv`).
-- [ ] Step 2, security checks incl. CVE/CVSS/KEV/EPSS for JavaScript libraries.
+- [x] **Step 2a, vulnerable JavaScript libraries** (6 Dec 2026): retire.js detection -> CVE, CVSS (OSV), CISA KEV, EPSS; Security tab; test-shop ground truth; pilot: 31/49 sites, 6 with a KEV CVE (`docs/security_checks.md`).
+- [ ] Step 2b, remaining security checks: SRI on login/payment pages, CSP / security headers (CWE + OWASP labels, no CVSS), dangling script domains (passive RDAP), `tracemap diff` script-change detection.
+- [ ] Validation: official retire.js CLI on 100 study sites, report agreement.
 
 ## Evaluation (see PANEL_REVIEW.md B6)
 

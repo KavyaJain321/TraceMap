@@ -54,6 +54,22 @@
     "reads_form": [
       "leaky-d.localhost",
       "replay-f.localhost"
+    ],
+    "libraries": [
+      {
+        "library": "jquery",
+        "version": "1.12.4",
+        "vulnerable": true,
+        "cves_include": [
+          "CVE-2020-11022",
+          "CVE-2020-11023"
+        ]
+      },
+      {
+        "library": "bootstrap",
+        "version": "5.3.3",
+        "vulnerable": false
+      }
     ]
   },
   "clean.localhost": {

@@ -146,7 +146,7 @@ footer { margin-top: 80px; font-size: 14px; color: var(--ink-3); border-top: 1px
   <p class="eyebrow">Team guide · mid-semester review</p>
   <h1>TraceMap Team Guide</h1>
   <p class="lede">What we built, every screen and number explained, where each number comes from, how sure we are of it, and what is left. Read sections 1, 4, 5 and 7 before the review.</p>
-  <div class="meta"><span>Written 7 Oct 2026, updated 6 Dec</span><span>Code: first half complete, 56 automated tests passing</span><span>Pilot: 49 of 50 Indian sites scanned</span></div>
+  <div class="meta"><span>Written 7 Oct 2026, updated 6 Dec</span><span>Code: first half complete, second half started, 62 automated tests passing</span><span>Pilot: 49 of 50 Indian sites scanned</span></div>
   <div class="stamp">First half: built and tested</div>
 </header>
 
@@ -341,6 +341,19 @@ footer { margin-top: 80px; font-size: 14px; color: var(--ink-3); border-top: 1px
   </ul></div>
   <div><h4>Where it comes from</h4><p>Built on request from every stored pilot scan (<code>tracemap/measure/report.py</code>), so it updates after any re-analysis. "Possible ID sharing*" is starred because quick scans cannot confirm it.</p></div>
 </div>
+<h3 id="s-security">3.10 Security tab (new, 6 Dec): old libraries with known CVEs</h3>
+<p>Websites copy in ready-made JavaScript libraries (jQuery, Bootstrap, axios…). Old versions have publicly listed security holes. TraceMap reads each library's version from the script files the site already sent, then looks up:</p>
+<div class="tablewrap"><table>
+<tr><th>Column</th><th>Meaning</th><th>Source</th></tr>
+<tr><td>Advisory (CVE)</td><td>The public ID of the hole, e.g. CVE-2020-11023. Only entries with a CVE or GitHub advisory ID are counted.</td><td>retire.js list (Apache-2.0)</td></tr>
+<tr><td>CVSS</td><td>Severity 0–10 (Low / Medium / High / Critical) of the hole in general, not of this site</td><td>OSV.dev / GitHub advisories, FIRST formula</td></tr>
+<tr><td>Exploited?</td><td><b>Yes, CISA KEV</b> = the US cyber agency has confirmed attackers use this CVE in the real world</td><td>CISA KEV catalogue</td></tr>
+<tr><td>EPSS</td><td>Estimated chance this CVE is exploited somewhere in the next 30 days</td><td>FIRST.org</td></tr>
+<tr><td>Fixed in</td><td>The first version without the hole. "End of life" means that version line gets no fixes at all.</td><td>retire.js</td></tr>
+</table></div>
+<p><b>Pilot (49 sites):</b> 31 load a library version with published CVEs, 16 with CVSS 7 or more, and 6 run jQuery older than 3.5.0, whose CVE-2020-11023 is on CISA's exploited list. One example is rbi.org.in, which serves jQuery 1.7.2 and 1.11.2 from its own server. Details: <code>docs/security_checks.md</code>.</p>
+<div class="callout warn"><p><b>Say:</b> "This site uses a library version with a published, exploited-in-the-wild vulnerability." <b>Never say:</b> "This site is hackable" or "was hacked". Whether the hole is reachable depends on how the site uses the library, and some advisories apply only on servers. We never send anything to test a hole; that would be hacking.</p></div>
+<p><b>How we know it works:</b> the test shop serves an old jQuery 1.12.4 (has CVEs) and a current Bootstrap 5.3.3 (has none). The automated test checks that both are found, that the right CVEs are listed for jQuery, that Bootstrap is clean and that nothing else is reported.</p>
 </section>
 
 <!-- =============================================================== 4 -->
@@ -527,6 +540,7 @@ footer { margin-top: 80px; font-size: 14px; color: var(--ink-3); border-top: 1px
 <details class="qa"><summary>Why only 50 sites?</summary><p>It is a pilot to test the pipeline and measure cost. The study uses ~1,500 sites sampled from the Chrome UX Report India list, stratified by sector and popularity, with proper statistics.</p></details>
 <details class="qa"><summary>Who would actually use this?</summary><p>Privacy officers preparing for DPDP, payment-page owners and PCI assessors (script inventory), journalists, auditors, and the tracker-list maintainers who would receive our India list.</p></details>
 <details class="qa"><summary>How do you know your browser hooks see what other tools see?</summary><p>We ran DuckDuckGo's research crawler (Tracker Radar Collector) on our test shop: every one of the 10 browser calls it saw, TraceMap saw too, plus 7 it does not watch. We then added hooks for most of the rest of its list (114 of 137 by name). Details: <code>docs/trc_crosscheck.md</code>.</p></details>
+<details class="qa"><summary>Can you tell which vulnerabilities are actually exploited? (CVE / CVSS)</summary><p>Yes, at the level that is honest. We read each JavaScript library's version from the files the site sent, list its published CVEs with CVSS severity, mark the ones on CISA's Known Exploited Vulnerabilities list (confirmed attacks in the wild), and show the EPSS chance of exploitation. In the pilot, 6 of 49 sites run a jQuery whose CVE-2020-11023 is on CISA's list. We do not claim the site itself is exploitable or was attacked: that would need testing the site, which is hacking and not allowed. Security tab, section 3.10.</p></details>
 <details class="qa"><summary>What did you reuse?</summary><p>DuckDuckGo's autoconsent (cookie banners) and their browser-API list, public tracker datasets, and published methods reimplemented from the papers. Everything is credited in <code>NOTICE.md</code>.</p></details>
 </section>
 
@@ -553,6 +567,12 @@ footer { margin-top: 80px; font-size: 14px; color: var(--ink-3); border-top: 1px
   <li>Create a team Gmail for canaries and set <code>TRACEMAP_CANARY_EMAIL</code>; get a team SIM and set <code>TRACEMAP_CANARY_PHONES</code></li>
   <li>Second coder: re-check each India-list entry and <code>docs/unlisted_review.md</code>, then set <code>verified: true</code></li>
   <li>Install Docker and test <code>docker compose up</code></li>
+  <li>Two coders label <code>data/corpus/study_candidates.csv</code> separately (instructions in <code>docs/corpus.md</code>), then run <code>python -m tracemap corpus agree</code></li>
+</ul>
+<h3>Second half: done so far</h3>
+<ul class="checks done">
+  <li>Study list: 2,000 candidates (400 per sector, 4 popularity bands) from the Chrome UX Report India list, with labelling instructions for two coders (<code>docs/corpus.md</code>)</li>
+  <li>Security check 1: vulnerable JavaScript libraries with CVE, CVSS, CISA KEV and EPSS; Security tab; test-shop ground truth (<code>docs/security_checks.md</code>)</li>
 </ul>
 <h3>Second half (planned)</h3>
 <ul class="checks plan">

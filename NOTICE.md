@@ -19,6 +19,10 @@ Data fetched at runtime (not redistributed; see `data/lists/manifest.json`):
 | EasyList / EasyPrivacy / IndianList | GPL-3.0+ or CC BY-SA 3.0+ |
 | AdGuard Tracking Protection filter | GPL-3.0 |
 | AdGuard cname-trackers | MIT |
+| retire.js `jsrepository-v4.json` (`python -m tracemap security fetch`) | Apache-2.0. Library signatures and advisory ranges; matching logic ported to Python in `tracemap/security/libraries.py`. |
+| CISA Known Exploited Vulnerabilities catalogue | Public domain (US government work). |
+| OSV.dev advisory records (looked up by advisory id, cached in `data/raw/vulncache/`) | GitHub Advisory Database CC BY 4.0; NVD records public domain. |
+| FIRST.org EPSS scores (looked up by CVE, cached) | Free to use with attribution to FIRST.org. |
 | Chrome UX Report India top list, month 202610 (`zakird/crux-top-lists`; `python -m tracemap corpus fetch`) | CC BY 4.0. `data/corpus/study_candidates.csv` is derived from it (domains and rank buckets). |
 
 Because the NC-SA sources are non-commercial, TraceMap's labelled outputs that contain

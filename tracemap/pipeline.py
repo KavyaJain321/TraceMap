@@ -14,12 +14,13 @@ from .detect.behaviour import risky_scripts
 from .detect.classify import Classifier, default_classifier
 from .findings import build_findings
 from .leak.tracer import match_leaks, run_leak_test
+from .security import check_libraries
 from .storage import Store
 from .util.domains import etld1, is_local_test_site
 
 
 async def analyze(record: CrawlRecord, report: LeakReport, result: ScanResult, classifier: Classifier,
-                  progress: Progress | None = None) -> ScanResult:
+                  progress: Progress | None = None, store: Store | None = None) -> ScanResult:
     """Stages 2-5 on a stored CrawlRecord: pure function of its inputs, no browser needed."""
     parties = classifier.classify(record)
     scripts = risky_scripts(record)
@@ -34,11 +35,16 @@ async def analyze(record: CrawlRecord, report: LeakReport, result: ScanResult, c
     graph = build_graph(record, parties)
     await emit(progress, "graph", f"Identifier-flow graph: {len(graph.nodes)} nodes, "
                                   f"{sum(e.kind == 'shared_id' for e in graph.edges)} shared-ID links", pct=94)
-    findings, summary = build_findings(record, parties, scripts, report, graph)
+    libraries = await asyncio.to_thread(check_libraries, record, store.get_blob if store else None, settings.vuln_lookups)
+    nv = sum(bool(u.vulns) for u in libraries)
+    await emit(progress, "security", f"{len(libraries)} JavaScript librar{'y' if len(libraries) == 1 else 'ies'} identified, "
+                                     f"{nv} with published vulnerabilities", pct=96)
+    findings, summary = build_findings(record, parties, scripts, report, graph, libraries)
     a = record.visit("A") or (record.visits[0] if record.visits else None)
     result.site = record.site
     result.screenshot_sha256 = a.pages[0].screenshot_sha256 if a and a.pages else None
     result.parties, result.risky_scripts, result.leaks, result.graph = parties, scripts, report, graph
+    result.libraries = libraries
     result.findings, result.summary = findings, summary
     return result
 
@@ -55,7 +61,7 @@ def reanalyze(store: Store, scan_id: str, classifier: Classifier | None = None) 
     landing = next((v.pages[0].final_url for v in record.visits if v.pages and v.pages[0].final_url), None)
     record.site = etld1(landing or record.input_url) or record.site
     report = old.leaks.model_copy(deep=True)
-    asyncio.run(analyze(record, report, old, classifier or default_classifier()))
+    asyncio.run(analyze(record, report, old, classifier or default_classifier(), store=store))
     store.save_doc(scan_id, "result", old)
     store.upsert_scan(scan_id, url=old.url, site=old.site, mode=old.mode, status=old.status,
                       created_at=old.created_at, finished_at=old.finished_at, summary=old.summary.model_dump())
@@ -120,7 +126,7 @@ async def run_scan(url: str, store: Store, *, mode: str = "full", leak_test: boo
         report: LeakReport = leak_holder.get("report") or LeakReport(tested=False, notes=[ethics_note] if ethics_note else [])
         if leak_test and settings.ethics_approval and not is_local_test_site(url):
             report.notes.append(f"Form test run under ethics approval {settings.ethics_approval}.")
-        await analyze(record, report, result, classifier or default_classifier(), prog)
+        await analyze(record, report, result, classifier or default_classifier(), prog, store=store)
         result.status = "done"
     except Exception as e:  # keep the scan record, surface the error
         result.status, result.error = "error", f"{type(e).__name__}: {e}"

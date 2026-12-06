@@ -78,6 +78,23 @@ def test_negative_control_other_canary_finds_nothing(shop_result):
     assert match_leaks(rec.visit("L"), report, rec.site) == []
 
 
+def test_vulnerable_library_ground_truth(shop_result):
+    from tracemap.security.libraries import REPO
+    if not REPO.exists():
+        pytest.skip("run: python -m tracemap security fetch")
+    res, _ = shop_result
+    found = {(u.library, u.version): u for u in res.libraries}
+    for exp in GT["shop.localhost"]["libraries"]:
+        u = found.get((exp["library"], exp["version"]))
+        assert u is not None, exp
+        assert bool(u.vulns) == exp["vulnerable"], exp
+        ids = {c for v in u.vulns for c in v.cves}
+        assert set(exp.get("cves_include", [])) <= ids
+    assert len(found) == len(GT["shop.localhost"]["libraries"])  # nothing invented
+    assert any(f.code == "VULNERABLE_LIBRARY" for f in res.findings)
+    assert res.summary.vulnerable_libraries == 1
+
+
 def test_cookie_sync_edge(shop_result):
     res, _ = shop_result
     shared = {(e.a, e.b) for e in res.graph.edges if e.kind == "shared_id" and e.confidence >= 0.8}

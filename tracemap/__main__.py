@@ -106,6 +106,11 @@ def main() -> None:
     c.add_argument("--per-sector", type=int, default=400, help="candidates drawn per sector (build)")
     c.set_defaults(fn=lambda a: __import__("tracemap.measure.corpus", fromlist=["main"]).main(a))
 
+    sec = sub.add_parser("security", help="JavaScript library / CVE check data and reports")
+    sec.add_argument("command", choices=["fetch", "report"])
+    sec.add_argument("--run", default="var/pilot/pilot_50", help="pilot/study run folder (report)")
+    sec.set_defaults(fn=lambda a: __import__("tracemap.security.report", fromlist=["main"]).main(a))
+
     args = ap.parse_args()
     args.fn(args)
 

@@ -49,6 +49,8 @@ def make_app(port: int) -> FastAPI:
 <script src="{base('leaky-d')}/form.js"></script>
 <script src="{base('replay-f')}/rec.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/vendor/jquery-1.12.4.min.js"></script>
+<script src="/static/vendor/bootstrap.min.js"></script>
 </head><body><nav>{nav}</nav><main><h1>{title}</h1>{body}</main>
 <footer><a href="/terms.pdf">Terms (PDF)</a> <a href="https://example.org/">Partner</a></footer></body></html>"""
 
@@ -172,6 +174,13 @@ document.querySelector('input').addEventListener('change',function(e){{
                 return HTMLResponse(shop_page(*shop_pages[p]))
             if p == "/static/app.js":
                 return js(first_party_js)
+            # stand-ins carrying real version banners (not the real libraries): ground truth for the
+            # library/CVE check. jQuery 1.12.4 has published CVEs; Bootstrap 5.3.3 is the negative control.
+            if p == "/static/vendor/jquery-1.12.4.min.js":
+                return js("/*! jQuery v1.12.4 | (c) jQuery Foundation | jquery.org/license */\n"
+                          "window.jQuery = window.$ = function () { return {}; };")
+            if p == "/static/vendor/bootstrap.min.js":
+                return js("/*!\n  * Bootstrap v5.3.3 (https://getbootstrap.com/)\n  */\nwindow.bootstrap = {};")
             if p == "/api/track":
                 return PlainTextResponse("ok")
             if p == "/terms.pdf":

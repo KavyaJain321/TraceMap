@@ -223,3 +223,34 @@ def test_corpus_sampling_is_reproducible_and_stratified():
     assert [r["domain"] for r in rows1] == [r["domain"] for r in rows2]
     by = info["sectors"]["health"]["by_band"]
     assert info["sectors"]["health"]["drawn"] == 40 and by["top10k"] == 5   # short band passes its quota on
+
+
+
+def test_version_compare_and_ranges():
+    from tracemap.security.libraries import affected, compare, _clean
+    assert compare("1.12.4", "1.9.0") == 1 and compare("1.9.0b1", "1.9.0") == -1 and compare("3.5.0", "3.5.0") == 0
+    assert compare("2.0.0-rc1", "2.0.0") == -1 and compare("1.10", "1.9.9") == 1
+    assert affected("1.12.4", {"below": "3.5.0"}) and not affected("3.5.0", {"below": "3.5.0"})
+    assert not affected("1.2", {"atOrAbove": "1.3", "below": "2.0"})
+    assert _clean("1.7.2.min") == "1.7.2" and _clean("3.4.1-min") == "3.4.1"
+
+
+def test_cvss3_and_required_literal():
+    from tracemap.security.libraries import required_literal
+    from tracemap.security.vulndb import cvss3_score, rating
+    assert cvss3_score("CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N") == 6.1
+    assert cvss3_score("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H") == 9.8
+    assert cvss3_score("CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:N/A:N") == 3.1
+    assert rating(6.1) == "Medium" and rating(9.8) == "Critical"
+    assert required_literal(r"/\*!? jQuery v(V)") == " jQuery v"
+    assert required_literal("a|b") is None
+
+
+def test_detect_library_from_banner_and_filename():
+    from tracemap.security.libraries import REPO, detect, vulnerabilities
+    if not REPO.exists():
+        pytest.skip("run: python -m tracemap security fetch")
+    d = detect("https://cdn.example/js/jquery-1.12.4.min.js", b"/*! jQuery v1.12.4 | (c) jQuery Foundation */")
+    assert {(x.lib, x.version) for x in d} == {("jquery", "1.12.4")}
+    assert any("CVE-2020-11022" in v["identifiers"].get("CVE", []) for v in vulnerabilities("jquery", "1.12.4"))
+    assert not detect("https://cdn.example/app.js", b"console.log('hello')")
