@@ -1,29 +1,935 @@
 {
-  "_about": "TraceMap India tracker supplement v0. Team-authored seed of Indian martech/adtech vendors that global lists under-cover. Every entry is UNVERIFIED until two coders confirm domain ownership from the vendor's own docs/SDK snippets; set verified=true and add a source URL when done. License: CC BY 4.0 (team's own observations only; nothing copied from NC-SA lists).",
-  "version": "0.1",
-  "entities": {
-    "CleverTap": {"country": "IN", "category": "analytics", "domains": ["clevertap.com", "wzrkt.com", "clevertap-prod.com"], "verified": false},
-    "MoEngage": {"country": "IN", "category": "analytics", "domains": ["moengage.com", "moengage.net"], "verified": false},
-    "WebEngage": {"country": "IN", "category": "analytics", "domains": ["webengage.com", "webengage.co"], "verified": false},
-    "Netcore Cloud": {"country": "IN", "category": "analytics", "domains": ["netcoresmartech.com", "netcorecloud.net", "netcorecloud.com", "pepipost.com"], "verified": false},
-    "iZooto": {"country": "IN", "category": "ad", "domains": ["izooto.com"], "verified": false},
-    "Times Internet (Colombia)": {"country": "IN", "category": "ad", "domains": ["clmbtech.com", "colombiaonline.com"], "verified": false},
-    "InMobi": {"country": "IN", "category": "ad", "domains": ["inmobi.com", "inmobicdn.net"], "verified": false},
-    "Affle": {"country": "IN", "category": "ad", "domains": ["affle.com", "mediasmart.io"], "verified": false},
-    "Vizury": {"country": "IN", "category": "ad", "domains": ["vizury.com"], "verified": false},
-    "Tyroo": {"country": "IN", "category": "ad", "domains": ["tyroo.com"], "verified": false},
-    "Wingify (VWO)": {"country": "IN", "category": "analytics", "domains": ["visualwebsiteoptimizer.com", "vwo.com", "wingify.com"], "verified": false},
-    "Apxor": {"country": "IN", "category": "analytics", "domains": ["apxor.com"], "verified": false},
-    "Haptik": {"country": "IN", "category": "functional", "domains": ["haptik.ai", "haptikapi.com"], "verified": false},
-    "Plumb5": {"country": "IN", "category": "analytics", "domains": ["plumb5.com"], "verified": false},
-    "Zoho": {"country": "IN", "category": "functional", "domains": ["zoho.com", "zohopublic.com", "zohocdn.com", "zohostatic.com"], "verified": false},
-    "Freshworks": {"country": "IN", "category": "functional", "domains": ["freshworks.com", "freshchat.com", "freshdesk.com", "freshmarketer.com"], "verified": false},
-    "Razorpay": {"country": "IN", "category": "functional", "domains": ["razorpay.com"], "verified": false},
-    "Paytm": {"country": "IN", "category": "functional", "domains": ["paytm.com", "paytm.in"], "verified": false},
-    "Juspay": {"country": "IN", "category": "functional", "domains": ["juspay.in"], "verified": false},
-    "Cashfree": {"country": "IN", "category": "functional", "domains": ["cashfree.com"], "verified": false},
-    "mFilterIt": {"country": "IN", "category": "functional", "domains": ["mfilterit.com"], "verified": false},
-    "Capillary": {"country": "IN", "category": "analytics", "domains": ["capillarytech.com"], "verified": false},
-    "Flipkart": {"country": "IN", "category": "functional", "domains": ["flipkart.com", "flixcart.com"], "verified": false, "note": "first-party CDN family; found unlabelled by every list in the 2026-10-07 smoke test"}
+ "_about": "TraceMap India tracker supplement v0. Team-authored seed of Indian martech/adtech vendors that global lists under-cover. Every entry is UNVERIFIED until two coders confirm domain ownership from the vendor's own docs/SDK snippets; set verified=true and add a source URL when done. License: CC BY 4.0 (team's own observations only; nothing copied from NC-SA lists). Fields: check_1 = first coder's evidence; domain_category overrides the entity category for one domain.",
+ "version": "0.2",
+ "entities": {
+  "CleverTap": {
+   "country": "US",
+   "category": "analytics",
+   "domains": [
+    "clevertap.com",
+    "wzrkt.com",
+    "clevertap-prod.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://developer.clevertap.com/docs/web-quickstart-guide",
+     "https://developer.clevertap.com/docs/sdk-endpoints"
+    ]
+   },
+   "founded_in": "IN",
+   "note": "Founded in Mumbai as WizRocket; HQ now in the US."
+  },
+  "MoEngage": {
+   "country": "US",
+   "category": "analytics",
+   "domains": [
+    "moengage.com",
+    "moengage.net"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://www.moengage.com/docs/developer-guide/web-sdk/web-sdk-integration/basic-integration/web-sdk-integration.md"
+    ]
+   },
+   "founded_in": "IN",
+   "note": "Founded in Bengaluru; HQ now San Francisco. moengage.net not confirmed by any MoEngage source.",
+   "unconfirmed_domains": [
+    "moengage.net"
+   ]
+  },
+  "WebEngage": {
+   "country": "IN",
+   "category": "analytics",
+   "domains": [
+    "webengage.com",
+    "webengage.co",
+    "webengagepush.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://docs.webengage.com/docs/web-getting-started",
+     "https://ssl.widgets.webengage.com/js/webengage-min-v-6.0.js"
+    ]
+   }
+  },
+  "Netcore Cloud": {
+   "country": "IN",
+   "category": "analytics",
+   "domains": [
+    "netcoresmartech.com",
+    "netcorecloud.net",
+    "netcorecloud.com",
+    "pepipost.com",
+    "netcore.ai"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://developer.netcorecloud.com/docs/direct-js-integration",
+     "https://emaildocs.netcorecloud.com/docs/webhooks"
+    ]
+   },
+   "unconfirmed_domains": [
+    "netcorecloud.net"
+   ],
+   "note": "Renamed Netcore.ai (Jul 2026). pepipost.com is its email API brand."
+  },
+  "iZooto": {
+   "country": "IN",
+   "category": "ad",
+   "domains": [
+    "izooto.com",
+    "izoo.to"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://help.izooto.com/docs/specific-use-cases",
+     "https://cdn.izooto.com/scripts/sdk/izooto.js"
+    ]
+   }
+  },
+  "Times Internet (Colombia)": {
+   "country": "IN",
+   "category": "ad",
+   "domains": [
+    "clmbtech.com",
+    "colombiaonline.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://docs.prebid.org/dev-docs/bidders/colombia.html",
+     "https://raw.githubusercontent.com/prebid/Prebid.js/master/modules/colombiaBidAdapter.js"
+    ]
+   }
+  },
+  "InMobi": {
+   "country": "IN",
+   "category": "ad",
+   "domains": [
+    "inmobi.com",
+    "inmobicdn.net"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://www.inmobi.com/company/contact",
+     "https://support.inmobi.com/choice/implementing-cmp-via-code/web-sdk/basic-implementation"
+    ]
+   }
+  },
+  "Affle": {
+   "country": "IN",
+   "category": "ad",
+   "domains": [
+    "affle.com",
+    "mediasmart.io"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://affle.com/investor-relations",
+     "https://affle.com/affle-to-acquire-mediasmart-in-eur-5-12-mn-deal"
+    ]
+   }
+  },
+  "Vizury": {
+   "country": "IN",
+   "category": "ad",
+   "domains": [
+    "vizury.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://web.archive.org/web/20251229190709/https://vizury.com/",
+     "https://affle.com/affle_news/affle-acquires-the-commerce-business-technology-platform-and-brand-of-vizury"
+    ]
+   },
+   "note": "Owned by Affle since 2018 (kept separate for now)."
+  },
+  "Tyroo": {
+   "country": "IN",
+   "category": "ad",
+   "domains": [
+    "tyroo.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://tyroo.com/"
+    ]
+   },
+   "note": "HQ uncertain (India/Singapore)."
+  },
+  "Wingify (VWO)": {
+   "country": "IN",
+   "category": "analytics",
+   "domains": [
+    "visualwebsiteoptimizer.com",
+    "vwo.com",
+    "wingify.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://gist.github.com/vwo-kb/6b1be662a900659db26d410c570b28a9",
+     "https://vwo.com/product-updates/vwo-wingify-aligning-our-domain/"
+    ]
+   },
+   "note": "Merged with AB Tasty (Sep 2026); also offers heatmaps/session recording."
+  },
+  "Apxor": {
+   "country": "IN",
+   "category": "analytics",
+   "domains": [
+    "apxor.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://unpkg.com/apxor@3.1.2/dist/apxor.min.js",
+     "https://www.apxor.com/about-us"
+    ]
+   }
+  },
+  "Haptik": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "haptik.ai",
+    "haptikapi.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://www.haptik.ai/about-us",
+     "https://docs.haptik.ai/web-sdk/how-to-deploy-a-bot-on-my-website"
+    ]
+   }
+  },
+  "Plumb5": {
+   "country": "IN",
+   "category": "analytics",
+   "domains": [
+    "plumb5.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://www.plumb5.com/assets/js/common.js",
+     "https://kb.plumb5.com/introduction-trackingscript"
+    ]
+   }
+  },
+  "Zoho": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "zoho.com",
+    "zohopublic.com",
+    "zohocdn.com",
+    "zohostatic.com",
+    "zohopublic.in",
+    "zoho.in",
+    "zohostatic.in",
+    "zohosalesiq.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://zoho.com/mail/help/adminconsole/firewall-settings.html",
+     "https://help.zoho.com/portal/en/kb/zoho-cliq/cliq-admin-panel/organization-in-cliq/articles/whitelisting-domain-urls-in-zoho-cliq"
+    ]
+   }
+  },
+  "Freshworks": {
+   "country": "US",
+   "category": "functional",
+   "domains": [
+    "freshworks.com",
+    "freshchat.com",
+    "freshdesk.com",
+    "freshmarketer.com",
+    "fw-cdn.com",
+    "freshworksapi.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://developers.freshdesk.com/widget-api/",
+     "https://developers.freshchat.com/web-sdk",
+     "https://support.freshdesk.com/support/solutions/articles/234412-freshdesk-domains-to-whitelist-in-your-firewall",
+     "https://crmsupport.freshworks.com/support/solutions/articles/50000003312-how-to-set-up-the-tracking-code-"
+    ]
+   },
+   "domain_category": {
+    "freshmarketer.com": "analytics",
+    "fw-cdn.com": "analytics"
+   },
+   "note": "HQ San Mateo (US, per SEC filings), founded in Chennai. Chat/helpdesk widgets are functional; Freshmarketer and the CRM tracking code (fw-cdn.com) do visitor tracking."
+  },
+  "Razorpay": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "razorpay.com",
+    "rzp.io"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://razorpay.com/docs/developer-tools/integrations/standard-checkout/"
+    ]
+   }
+  },
+  "Paytm": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "paytm.com",
+    "paytm.in",
+    "paytmpayments.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://business.paytm.com/docs/js-checkout/getting-started/",
+     "https://www.paytmpayments.com/docs/js-checkout/getting-started/"
+    ]
+   }
+  },
+  "Juspay": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "juspay.in",
+    "juspay.io",
+    "hyperswitch.io"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://docs.juspay.io/hyper-checkout/iframe-web/base-sdk-integration/initialize-sdk",
+     "https://github.com/juspay/hyper-js"
+    ]
+   }
+  },
+  "Cashfree": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "cashfree.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://www.cashfree.com/docs/payments/online/element/sdks"
+    ]
+   }
+  },
+  "mFilterIt": {
+   "country": "IN",
+   "category": "ad",
+   "domains": [
+    "mfilterit.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://www.mfilterit.com/"
+    ]
+   },
+   "note": "Ad-fraud/ad-verification vendor; tag domain not publicly documented."
+  },
+  "Capillary": {
+   "country": "IN",
+   "category": "analytics",
+   "domains": [
+    "capillarytech.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://www.npmjs.com/package/@capillarytech/cap-hydra-web-sdk"
+    ]
+   }
+  },
+  "Flipkart": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "flipkart.com",
+    "flixcart.com"
+   ],
+   "verified": false,
+   "note": "first-party CDN family; found unlabelled by every list in the 2026-10-07 smoke test",
+   "check_1": {
+    "by": "automated web research, 2026-12-06 (first coder); second human check pending",
+    "sources": [
+     "https://www.flipkart.com/ (homepage loads rukminim2.flixcart.com etc., fetched 2026-12-06)"
+    ]
+   }
+  },
+  "RudderStack": {
+   "country": "US",
+   "category": "analytics",
+   "domains": [
+    "rudderstack.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Customer-data platform (event collection)."
+  },
+  "Algolia": {
+   "country": "US",
+   "category": "analytics",
+   "domains": [
+    "algoliaradar.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Algolia Radar: search-performance telemetry."
+  },
+  "Last9": {
+   "country": "IN",
+   "category": "analytics",
+   "domains": [
+    "last9.io"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Real-user monitoring."
+  },
+  "CognitiveUX": {
+   "country": null,
+   "category": "ad",
+   "domains": [
+    "cognitiveux.ai"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   }
+  },
+  "NTT Docomo (fluct)": {
+   "country": "JP",
+   "category": "ad",
+   "domains": [
+    "docomo.ne.jp"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "fluct SSP endpoints."
+  },
+  "ip-api": {
+   "country": null,
+   "category": "analytics",
+   "domains": [
+    "ip-api.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "IP geolocation lookup; seen called by Site24x7 monitoring."
+  },
+  "Senseforth.ai": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "senseforth.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Chatbot."
+  },
+  "CoRover": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "corover.ai"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Chatbot (e.g. IRCTC AskDisha)."
+  },
+  "Verloop.io": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "verloop.io"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Chatbot."
+  },
+  "Talkk.ai": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "talkk.ai"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Chatbot."
+  },
+  "IDfy": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "privybyidfy.app"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Privy consent manager."
+  },
+  "Eka Care": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "eka.care"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   }
+  },
+  "Fynd (Reliance)": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "copilot.live",
+    "pixelbin.io"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   }
+  },
+  "iEnergizer": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "ienergizer.in"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   }
+  },
+  "Gumlet": {
+   "country": "SG",
+   "category": "functional",
+   "domains": [
+    "gumlet.com",
+    "gumlet.io"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Image/video CDN."
+  },
+  "Indian Type Foundry": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "fontshare.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   }
+  },
+  "Geo Targetly": {
+   "country": null,
+   "category": "functional",
+   "domains": [
+    "g11488891430.co"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   }
+  },
+  "Amazon IVS": {
+   "country": "US",
+   "category": "functional",
+   "domains": [
+    "live-video.net"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Live video streaming."
+  },
+  "Government of India (shared services)": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "bhashini.co.in",
+    "digitallocker.gov.in",
+    "dl6.in",
+    "mygov.in",
+    "api-setu.in",
+    "apisetu.gov.in",
+    "media.nic.in",
+    "ux4g.gov.in",
+    "epfindia.gov.in"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Shared national services (DigiLocker, Bhashini, API Setu, MyGov, NIC). Treated as one owner only for labelling; government sites are separate first parties."
+  },
+  "Myntra": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "myntra.com",
+    "myntassets.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "Nykaa": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "nykaa.com",
+    "naikaa.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "Snapdeal": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "snapdeal.com",
+    "sdlcdn.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "BigBasket": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "bigbasket.com",
+    "bbassets.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "Practo": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "practo.com",
+    "practostatic.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "Unacademy": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "unacademy.com",
+    "uacdn.net"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "Vedantu": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "vedantu.com",
+    "vedantuint.net"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "Shiksha": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "shiksha.com",
+    "shiksha.ws"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "Careers360": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "careers360.com",
+    "careers360.mobi"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "Byju's": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "byjus.com",
+    "byjusweb.com",
+    "tllms.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "Adda247": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "adda247.com",
+    "adda247.in",
+    "studyiq.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "upGrad": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "upgrad.com",
+    "knowledgehut.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "Narayana Health": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "narayanahealth.org",
+    "medha-analytics.ai"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "Reliance Retail": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "relianceretail.com",
+    "netmeds.com",
+    "netmeds.tech"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "Max Healthcare": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "maxhealthcare.in",
+    "maxapp.in"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "Axis Bank": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "axis.bank.in",
+    "axisbank.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "Bank of Baroda": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "bankofbaroda.bank.in",
+    "bankofbaroda.in"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "ICICI Bank": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "icici.bank.in",
+    "icicibank.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "IDFC FIRST Bank": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "idfcfirst.bank.in",
+    "idfcfirstbank.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "IndusInd Bank": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "indusind.bank.in",
+    "indusind.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "Kotak Mahindra Bank": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "kotak.bank.in",
+    "kotak.com"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "Punjab National Bank": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "pnb.bank.in",
+    "pnbindia.in"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
+  },
+  "YES Bank": {
+   "country": "IN",
+   "category": "functional",
+   "domains": [
+    "yes.bank.in",
+    "yesbank.in"
+   ],
+   "verified": false,
+   "check_1": {
+    "by": "automated review of domains no list labelled in the 2026-12 pilot (first coder); second human check pending"
+   },
+   "note": "Site's own domain family (same company as the site)."
   }
+ }
 }

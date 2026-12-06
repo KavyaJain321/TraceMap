@@ -146,7 +146,7 @@ footer { margin-top: 80px; font-size: 14px; color: var(--ink-3); border-top: 1px
   <p class="eyebrow">Team guide · mid-semester review</p>
   <h1>TraceMap Team Guide</h1>
   <p class="lede">What we built, every screen and number explained, where each number comes from, how sure we are of it, and what is left. Read sections 1, 4, 5 and 7 before the review.</p>
-  <div class="meta"><span>Written 7 Oct 2026, updated 8 Oct</span><span>Code: first half complete, 44 automated tests passing</span><span>Pilot: 49 of 50 Indian sites scanned</span></div>
+  <div class="meta"><span>Written 7 Oct 2026, updated 6 Dec</span><span>Code: first half complete, 56 automated tests passing</span><span>Pilot: 49 of 50 Indian sites scanned</span></div>
   <div class="stamp">First half: built and tested</div>
 </header>
 
@@ -415,7 +415,7 @@ footer { margin-top: 80px; font-size: 14px; color: var(--ink-3); border-top: 1px
 <tr><td>8. Write findings with proof</td><td>Each finding links to the saved requests behind it; stored files are fingerprinted (SHA-256) so they can be shown unchanged.</td><td>13 findings, each with <b>Show proof</b></td></tr>
 </table></div>
 <div class="callout warn">
-<p><b>Form test on a real site.</b> Our ethics protocol says real-site form tests wait for approval. This scan typed the fake email into our own university's public forms as a one-off demo; nothing was submitted and no phone number was typed (no team number is set yet). Say this openly if asked.</p>
+<p><b>Form test on a real site.</b> Our ethics protocol says real-site form tests wait for approval. This scan (8 Oct) typed the fake email into our own university's public forms as a one-off demo; nothing was submitted and no phone number was typed (no team number is set yet). It is declared in the ethics application. Since 6 Dec the code itself blocks this: without an approval reference the form test runs only on our local test shop. Say this openly if asked.</p>
 </div>
 
 <h3>How we know it is correct</h3>
@@ -449,12 +449,12 @@ footer { margin-top: 80px; font-size: 14px; color: var(--ink-3); border-top: 1px
 <section id="pilot">
 <h2>6. Pilot results</h2>
 <p>50 well-known sites, 10 per sector, scanned on 7 Oct 2026 in quick passive mode: phone browser, landing page + 2 inner pages, no cookie choice made, <b>no form typing</b>. 49 completed; AJIO showed an "Access Denied" bot wall. This is a convenience sample to test the pipeline, not the study.</p>
-<figure><img src="img/pilot_strip.png" alt="Dot chart: tracking domains per site by sector. Government median 2, banking 10, health 13.5, e-commerce 15 with three sites above 40, education 16.5" loading="lazy" width="2475" height="975"><figcaption><b>FIG 12</b>Tracking domains per site. Each dot is a site; the tick is the sector median.</figcaption></figure>
+<figure><img src="img/pilot_strip.png" alt="Dot chart: tracking domains per site by sector. Government median 2, banking 10, health 13.5, e-commerce 15 with three sites above 40, education 16.5" loading="lazy" width="2475" height="975"><figcaption><b>FIG 12</b>Tracking domains per site. Each dot is a site; the tick is the sector median. (Drawn 7 Oct; after the 6 Dec list update the health median is 14.5, see the table.)</figcaption></figure>
 <div class="tablewrap"><table>
 <tr><th>Sector</th><th class="num">Completed</th><th class="num">Median tracking domains</th><th>Most</th><th class="num">Cookie banner</th></tr>
 <tr><td>Government</td><td class="num">10 / 10</td><td class="num">2</td><td>MyGov, 13</td><td class="num">2</td></tr>
 <tr><td>Banking</td><td class="num">10 / 10</td><td class="num">10</td><td>HDFC Bank, 19</td><td class="num">3</td></tr>
-<tr><td>Health</td><td class="num">10 / 10</td><td class="num">13.5</td><td>17</td><td class="num">1</td></tr>
+<tr><td>Health</td><td class="num">10 / 10</td><td class="num">14.5</td><td>18</td><td class="num">1</td></tr>
 <tr><td>E-commerce</td><td class="num">9 / 10</td><td class="num">15</td><td>Croma, 42</td><td class="num">2</td></tr>
 <tr><td>Education</td><td class="num">10 / 10</td><td class="num">16.5</td><td>18</td><td class="num">0</td></tr>
 <tr><td><b>All</b></td><td class="num"><b>49 / 50</b></td><td class="num"><b>13</b></td><td>Croma 42, Nykaa 41, Amazon India 40</td><td class="num"><b>8</b></td></tr>
@@ -462,8 +462,8 @@ footer { margin-top: 80px; font-size: 14px; color: var(--ink-3); border-top: 1px
 <div class="grid2">
   <div class="card"><h4>48 of 49 sites</h4><p>loaded at least one tracker before any cookie choice.</p></div>
   <div class="card"><h4>8 of 49 sites</h4><p>load a known session-recording tool (FullStory, Hotjar, Crazy Egg, ContentSquare), including Axis Bank, Fortis Healthcare and Narayana Health. Capability, not observed recording.</p></div>
-  <div class="card"><h4>19 of 49 sites</h4><p>use Indian martech per our draft India list: CleverTap on 10, WebEngage 5, MoEngage 2, VWO 2, Colombia 2.</p></div>
-  <div class="card"><h4>8.7%</h4><p>of third-party appearances (69 of 790) are on no global list, e.g. bhashini.co.in, senseforth.com. Some are a site's own other domains; all need hand review.</p></div>
+  <div class="card"><h4>20 of 49 sites</h4><p>use Indian-founded martech per our draft India list: CleverTap on 10, WebEngage 5, MoEngage 2, VWO 2, Colombia 2, Last9 1. (CleverTap and MoEngage now have US headquarters.)</p></div>
+  <div class="card"><h4>8.7% → reviewed</h4><p>69 of 790 third-party appearances were on no list. We looked each of the 58 domains up: 26 are a site's own other domains (axisbank.com for axis.bank.in), 9 government shared services (Bhashini, DigiLocker), 14 chat/consent/CDN vendors, 6 trackers no list had (e.g. RudderStack), 3 still unknown. Second person still has to re-check (<code>docs/unlisted_review.md</code>).</p></div>
 </div>
 <h4>Lessons the pilot taught us</h4>
 <ul>
@@ -485,7 +485,7 @@ footer { margin-top: 80px; font-size: 14px; color: var(--ink-3); border-top: 1px
 <p><span class="t">0:30</span>TraceMap opens a site like a phone user, records every company it contacts, types a fake email and phone number without submitting, and shows who received them, with the exact request as proof.</p>
 <p><span class="t">1:00</span>Timing matters: the DPDP Rules were notified in November 2025, and duties apply from about May 2027. Our measurement now is a baseline that cannot be taken later.</p>
 <p><span class="t">1:20</span>We tested it on a fake shop where we planted the answers: it finds all six companies, all five leaks, the cookie sync, and invents nothing (negative control).</p>
-<p><span class="t">1:50</span>Pilot on 50 Indian sites: 48 of 49 load trackers before any choice; the typical page loads 13 tracking domains; 8 load session-recording tools, including a bank and two hospital groups; 19 use Indian martech that global lists under-cover.</p>
+<p><span class="t">1:50</span>Pilot on 50 Indian sites: 48 of 49 load trackers before any choice; the typical page loads 13 tracking domains; 8 load session-recording tools, including a bank and two hospital groups; 20 use Indian-founded martech that global lists under-cover.</p>
 <p><span class="t">2:30</span>Next: real-site form tests after ethics approval, 1,500 sites sampled properly, security checks, a validated score. [Then the live demo.]</p>
 </div>
 
@@ -501,6 +501,19 @@ footer { margin-top: 80px; font-size: 14px; color: var(--ink-3); border-top: 1px
   <li>Backup if the network fails: everything above opens from stored scans.</li>
 </ol>
 
+<h3 id="ethics">"Is this ethical? You are testing other people's websites."</h3>
+<p>Expect this question; take it seriously and answer in this order. The short version: <b>looking at a public page is what every visitor's browser does; the one step that touches a site (typing fake values into a form) is held back until the ethics committee approves it, and the code enforces that.</b></p>
+<div class="tablewrap"><table>
+<tr><th>What we do</th><th>Why it is acceptable</th><th>How we can prove it</th></tr>
+<tr><td><b>Passive scan</b>: open public pages, record the requests</td><td>Exactly what any visitor's browser does. No login, no bot-check evasion, no hacking. One visit at a time, 1–4 minutes per site: less load than one human visitor.</td><td>Bot-check pages are recorded as "blocked" and skipped (AJIO in the pilot); hard time budget per scan</td></tr>
+<tr><td><b>Form test</b>: type a fake email/phone, never press Submit</td><td>No real person's data: the email is made up for each scan and goes to a team mailbox; phone fields are skipped unless the number is ours. Nothing reaches the site's staff and no record is created.</td><td>Submit is blocked in code; password/OTP/card/Aadhaar/PAN fields are never touched; <b>on real sites the test is switched off until the approval reference is configured</b> (the case file says "Forms were not tested on this site")</td></tr>
+<tr><td><b>Publishing findings</b></td><td>We report what the browser sent, in neutral words ("identifier-sharing evidence", never "collusion" or "illegal"). Public results are sector statistics.</td><td>Per-site problems go privately to the site first (45-day embargo, right of reply); government sites also to CERT-In; any site can opt out (<code>data/corpus/optout.txt</code>, enforced in code)</td></tr>
+</table></div>
+<p><b>Precedent.</b> The same methods passed peer review at top security venues: the Princeton census of one million sites (ACM CCS 2016), sign-up-form email tracking (PETS 2018), and Leaky Forms on 100,000 sites (USENIX Security 2022), which also typed test values without submitting. We follow the Menlo Report principles that ethics committees use for ICT research.</p>
+<p><b>Status.</b> The protocol (<code>docs/ethics_protocol.md</code>) and a ready-to-sign application to the Institutional Ethics Committee (<code>docs/ethics_application.md</code>) are written. The 50-site pilot was passive (no typing). The one exception, a demo on our own university's forms on 8 Oct (fake email, nothing submitted), is declared in the application.</p>
+<div class="callout key"><p><b>Say:</b> "We do not hack or log in. We look at what a public page sends, the way any visitor's browser does. The only step that touches a site, typing a made-up email without submitting, waits for the ethics committee, and the software refuses to do it on real sites until we enter the approval number."</p>
+<p><b>Do not say:</b> "It's legal" as a certainty. Say: "Our reading is that it is not unauthorised access under the IT Act, and we have asked the faculty legal cell to confirm."</p></div>
+
 <h3>Questions to expect</h3>
 <details class="qa"><summary>Isn't this just Blacklight or Leaky Forms?</summary><p>We build on both and cite them. Blacklight is a single-page tool for journalists; Leaky Forms studied EU/US top sites. Neither maps ID sharing or covers Indian sectors. Our contribution is the Indian sector study with proof per finding, +91 phone formats, and the India vendor list. In the second half we run Blacklight on 100 of our sites and report how well we agree.</p></details>
 <details class="qa"><summary>How do you know a leak is real and not a coincidence?</summary><p>The fake email is random and new for every scan, so finding it (or its hash) in a request cannot be a coincidence. Every leak links to the captured request. The negative control (searching for an email we never typed) gives zero hits.</p></details>
@@ -509,10 +522,11 @@ footer { margin-top: 80px; font-size: 14px; color: var(--ink-3); border-top: 1px
 <details class="qa"><summary>Did the website or the companies do this?</summary><p>Both, and we can tell which. Chrome records which script loaded which: the site's own page or its Google Tag Manager container brought each tracker in, so placing them is the owner's choice (their ad-account IDs are visible in the requests). ID swaps between companies, such as Snapchat to Tapad, happen between the companies' own servers. Section 5 has the table.</p></details>
 <details class="qa"><summary>Where is the machine learning?</summary><p>Only where real labels exist, in the second half: a calibrated model for ID-link confidence (trained on ~300 hand-labelled links) and an explainable leak-risk model trained on canary-verified leaks. We deliberately do not train a "risk" model on labels we would invent.</p></details>
 <details class="qa"><summary>Why is there no risk score?</summary><p>A score is only meaningful once its weights are tested. We will show it with an uncertainty range, checked against rankings by three people, in the second half.</p></details>
-<details class="qa"><summary>Is typing into bank forms ethical or legal?</summary><p>We never submit, never type into password/OTP/card fields, and use only made-up values; submission is blocked in code. The real-site form study waits for the ethics committee; so far we have only run one demo on our own university's public site (fake email, nothing submitted). The pilot was passive (no typing).</p></details>
+<details class="qa"><summary>Is typing into bank forms ethical or legal?</summary><p>We never submit, never type into password/OTP/card fields, and use only made-up values; submission is blocked in code. On real sites the form test is switched off in code until the ethics committee's approval reference is entered; so far we have only run one demo on our own university's public site (fake email, nothing submitted, declared in the application). The pilot was passive (no typing). Full answer: the "Is this ethical?" part above.</p></details>
 <details class="qa"><summary>What about tracking done server-side?</summary><p>It is invisible from the browser, so we report every number as a minimum. That limit is stated in the app and the paper.</p></details>
 <details class="qa"><summary>Why only 50 sites?</summary><p>It is a pilot to test the pipeline and measure cost. The study uses ~1,500 sites sampled from the Chrome UX Report India list, stratified by sector and popularity, with proper statistics.</p></details>
 <details class="qa"><summary>Who would actually use this?</summary><p>Privacy officers preparing for DPDP, payment-page owners and PCI assessors (script inventory), journalists, auditors, and the tracker-list maintainers who would receive our India list.</p></details>
+<details class="qa"><summary>How do you know your browser hooks see what other tools see?</summary><p>We ran DuckDuckGo's research crawler (Tracker Radar Collector) on our test shop: every one of the 10 browser calls it saw, TraceMap saw too, plus 7 it does not watch. We then added hooks for most of the rest of its list (114 of 137 by name). Details: <code>docs/trc_crosscheck.md</code>.</p></details>
 <details class="qa"><summary>What did you reuse?</summary><p>DuckDuckGo's autoconsent (cookie banners) and their browser-API list, public tracker datasets, and published methods reimplemented from the papers. Everything is credited in <code>NOTICE.md</code>.</p></details>
 </section>
 
@@ -522,20 +536,22 @@ footer { margin-top: 80px; font-size: 14px; color: var(--ink-3); border-top: 1px
 <h3>Done (first half)</h3>
 <ul class="checks done">
   <li>Crawler: phone emulation, visitors A/B/A2, landing + inner pages, request origins, POST bodies, cookies with who set them, storage, browser API hooks, cookie-banner modes, bot-wall detection, time limits</li>
-  <li>Detection: 4 tracker datasets, 4 filter lists, India list v0 (23 vendors), behaviour flags</li>
+  <li>Detection: 4 tracker datasets, 4 filter lists, India list v0.2 (65 entries, each with a first check and source links), behaviour flags</li>
   <li>Leak test: fake email/phone, iframe fields, no-submit guard, ~48k disguises, source-field attribution</li>
   <li>ID graph with two-visitor confirmation; same-company grouping</li>
   <li>Findings with reason codes and proof links</li>
   <li>Web app: scan + live progress, case file, proof drawer, leak replay, ID-sharing map, companies, pilot page</li>
-  <li>Test website with ground truth; 44 automated tests</li>
+  <li>Test website with ground truth; 56 automated tests</li>
   <li>50-site pilot; threat model, ethics protocol, corpus plan; review deck</li>
+  <li>Ethics gate, opt-out list and ready-to-sign ethics application (6 Dec)</li>
+  <li>Cross-check against DuckDuckGo's Tracker Radar Collector: 10/10 match on the test shop</li>
+  <li>All 58 unlisted pilot domains looked up and sorted (first coder)</li>
 </ul>
 <h3>To do now (team actions)</h3>
 <ul class="checks todo">
-  <li>Submit the ethics protocol (<code>docs/ethics_protocol.md</code>); get the legal-cell note on IT Act s.43/66</li>
-  <li>Register a team email domain for canaries; set a team-owned phone number</li>
-  <li>Two people verify every India-list vendor (set <code>verified: true</code> with a source link)</li>
-  <li>Review the 69 unlisted domains from the pilot</li>
+  <li>Sign and submit <code>docs/ethics_application.md</code> through Sumitra Ma'am; get the legal-cell note on IT Act s.43/66; put the approval reference in <code>TRACEMAP_ETHICS_APPROVAL</code></li>
+  <li>Create a team Gmail for canaries and set <code>TRACEMAP_CANARY_EMAIL</code>; get a team SIM and set <code>TRACEMAP_CANARY_PHONES</code></li>
+  <li>Second coder: re-check each India-list entry and <code>docs/unlisted_review.md</code>, then set <code>verified: true</code></li>
   <li>Install Docker and test <code>docker compose up</code></li>
 </ul>
 <h3>Second half (planned)</h3>

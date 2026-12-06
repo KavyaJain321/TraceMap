@@ -9,7 +9,7 @@ Live view: **Pilot study** page in the app (`#/pilot`); raw rows in `var/pilot/p
 |---|---|---|---|---|---|
 | Government | 10 | 10 | 2 | 13 (MyGov) | 2 |
 | Banking | 10 | 10 | 10 | 19 (HDFC Bank) | 3 |
-| Health | 10 | 10 | 13.5 | 17 | 1 |
+| Health | 10 | 10 | 14.5 | 18 | 1 |
 | E-commerce | 10 | 9 (AJIO blocked us) | 15 | 42 (Croma) | 2 |
 | Education | 10 | 10 | 16.5 | 18 | 0 |
 | **All** | 50 | 49 | 13 | — | 8 of 49 |
@@ -18,11 +18,20 @@ Other signals:
 - 48 of 49 completed sites loaded at least one tracker before any cookie choice.
 - 8 of 49 load a known session-recording tool (FullStory, Hotjar, Crazy Egg, ContentSquare),
   including Axis Bank, Fortis Healthcare and Narayana Health (capability, not proof of recording).
-- 19 of 49 use Indian martech per the draft India list: CleverTap 10, WebEngage 5, MoEngage 2,
-  VWO 2, Colombia 2 (needs 2-coder verification).
-- 69 of 790 third-party appearances (8.7%) are on no list (e.g. bhashini.co.in, senseforth.com).
-  Some are site-owned domains (e.g. axisbank.com loaded by Axis Bank's new domain) — hand review needed.
-- Possible cross-company ID sharing on 36 sites, **unconfirmed** (quick scans use one visitor).
+- 20 of 49 use Indian-founded martech per the draft India list: CleverTap 10, WebEngage 5, MoEngage 2,
+  VWO 2, Colombia 2, Last9 1 (CleverTap and MoEngage now have US headquarters; domains checked by a
+  first coder on 6 Dec 2026, second coder pending).
+- Before review, 69 of 790 third-party appearances (8.7%) were on **no** list. A first-coder review
+  (6 Dec 2026, `docs/unlisted_review.md`) sorted the 58 domains into: site-owned domain families
+  (e.g. axisbank.com for axis.bank.in, myntassets.com for Myntra), government shared services
+  (Bhashini, DigiLocker, API Setu), functional Indian vendors (chatbots, consent manager, CDNs) and
+  6 tracking vendors missing from every list (RudderStack ×3, Algolia Radar, Last9, CognitiveUX,
+  fluct/Docomo, ip-api). After adding them to the India list, 3 of 764 appearances stay unknown
+  (third-party count fell because site-owned domains now count as the site itself).
+  **Caveat:** this list was built from the pilot itself, so the 0.4% is not a coverage result; the
+  main study must measure coverage on sites not used to build the list.
+- Possible cross-company ID sharing on 33 sites, **unconfirmed** (quick scans use one visitor). (Was 36 before two
+  analysis fixes on 8 Oct and 6 Dec 2026: sandboxed-frame storage and `.bank.in` bank domains; re-analysed from the saved crawls.)
 
 Operational lessons:
 - Median 22.8 s per site in quick mode; one site (epfindia.gov.in) froze the page → added hard

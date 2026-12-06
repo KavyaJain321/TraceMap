@@ -113,6 +113,7 @@ export default function Home({ casesOnly }: { casesOnly: boolean }) {
                 <input type="checkbox" checked={opts.leak_test} onChange={(e) => setOpts({ ...opts, leak_test: e.target.checked })} />
                 <span>Test forms with a fake email and phone number</span>
               </label>
+              <p className="hint">On real websites this runs only once ethics approval is configured; it always runs on our local test shop.</p>
             </fieldset>
           </div>
           {error && <div className="error-box" role="alert">{error}</div>}

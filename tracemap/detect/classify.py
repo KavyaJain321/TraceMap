@@ -103,7 +103,8 @@ class Classifier:
             self.loaded.append(f"supplement/{p.name}")
             for owner, e in data.get("entities", {}).items():
                 for d in e.get("domains", []):
-                    self._add(d, Label(owner, e.get("category"), e.get("country"), f"supplement:{p.stem}"))
+                    cat = e.get("domain_category", {}).get(d, e.get("category"))
+                    self._add(d, Label(owner, cat, e.get("country"), f"supplement:{p.stem}"))
 
     def _load_tds(self) -> None:
         tds = self._json("nc-sa/ddg-tds.json")

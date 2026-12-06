@@ -16,6 +16,8 @@ FLAG_TEXT = {
     "device_enum": "collected many device/browser properties",
     "reads_form": "read what was typed into form fields",
     "listens_keys": "listens to typing/input events on the page",
+    "reads_keys": "read which keys were pressed",
+    "motion_sensors": "read the phone's motion/orientation sensors",
 }
 SOURCE_NAME = {"ddg-tds": "DuckDuckGo", "ghostery": "Ghostery", "disconnect": "Disconnect",
                "third-party-web": "third-party-web", "supplement:india": "TraceMap India list",
@@ -167,6 +169,9 @@ def build_findings(record: CrawlRecord, parties: list[DetectedParty], scripts: l
                            detail="Detection uses DuckDuckGo autoconsent rules; banners it does not know may be missed."))
     if leaks.tested and not leaks.fields:
         out.append(Finding(severity="info", code="NO_FORM_TESTED", title="No email/phone field was found to test for leaks.",
+                           detail="; ".join(leaks.notes)))
+    elif not leaks.tested and leaks.notes:
+        out.append(Finding(severity="info", code="NO_FORM_TESTED", title="Forms were not tested on this site.",
                            detail="; ".join(leaks.notes)))
     elif leaks.tested and not third_leaks:
         out.append(Finding(severity="info", code="NO_LEAK_SEEN",

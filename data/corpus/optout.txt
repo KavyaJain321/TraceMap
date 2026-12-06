@@ -1,0 +1,3 @@
+# Sites whose owners asked TraceMap not to scan them. One registrable domain per line
+# (e.g. example.co.in). Scans of these sites are refused (tracemap/config.py: opted_out).
+# Requests come in through the contact address on the canary page / in our disclosure emails.

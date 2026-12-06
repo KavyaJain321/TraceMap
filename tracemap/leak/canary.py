@@ -1,6 +1,7 @@
 """Synthetic canary values. Never real personal data.
 
 Email: unique per site and run, on a domain the team controls (settings.canary_email_domain),
+or plus-addressed to a team mailbox when a full address is configured (name+tm.<token>@gmail.com),
 so later mail to that address is independent proof of a leak.
 Phone: only team-owned numbers (settings.canary_phones). A random 10-digit Indian number
 could belong to a real person, so on real sites phone fields are skipped unless configured.
@@ -23,8 +24,14 @@ def _token(n: int = 10) -> str:
 
 
 def make_email(site: str, domain: str) -> Canary:
+    """domain is either 'example.com' or a team mailbox 'name@gmail.com' (plus-addressed)."""
     tok = _token()
-    return Canary(canary_id=f"em-{tok}", kind="email", value=f"tm.{tok}@{domain}", site=site, created_at=time.time())
+    if "@" in domain:
+        local, _, host = domain.partition("@")
+        value = f"{local}+tm.{tok}@{host}"
+    else:
+        value = f"tm.{tok}@{domain}"
+    return Canary(canary_id=f"em-{tok}", kind="email", value=value, site=site, created_at=time.time())
 
 
 def make_phone(site: str, number: str) -> Canary:

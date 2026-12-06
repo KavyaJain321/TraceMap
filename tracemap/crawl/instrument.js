@@ -178,6 +178,30 @@
   try { Object.defineProperty(addWrapped, 'name', { value: 'addEventListener' }); } catch (_) {}
   EventTarget.prototype.addEventListener = addWrapped;
   wrapMethod(proto('Navigator'), 'sendBeacon', 'Navigator.sendBeacon', (a) => a[0]);
+  // which key was pressed: how keyloggers read typing (not in TRC as 'key')
+  ['key', 'code', 'keyCode'].forEach((p) => wrapGetter(proto('KeyboardEvent'), p, 'KeyboardEvent.' + p));
+
+  // ---------------------------------------------------------------- parity with TRC's list (cross-check, Dec 2026)
+  // Added after comparing with tracker-radar-collector on the testbed (docs/trc_crosscheck.md).
+  // Still skipped on purpose: window sizes, Date.getTime, Event.timeStamp, Animation, Touch/Wheel
+  // (hot or noisy), Document.interestCohort (FLoC was withdrawn).
+  ['appName', 'appCodeName', 'vendorSub', 'onLine', 'mediaCapabilities', 'presentation',
+    'webkitPersistentStorage', 'webkitTemporaryStorage'].forEach((p) => wrapGetter(proto('Navigator'), p, 'Navigator.' + p));
+  wrapGetter(proto('NavigatorUAData'), 'brands', 'NavigatorUAData.brands');
+  ['availLeft', 'availTop'].forEach((p) => wrapGetter(proto('Screen'), p, 'Screen.' + p));
+  wrapGetter(proto('Performance'), 'memory', 'Performance.memory');
+  wrapGetter(window, 'indexedDB', 'window.indexedDB');
+  wrapMethod(window, 'openDatabase', 'window.openDatabase');
+  wrapMethod(proto('CookieStore'), 'getAll', 'CookieStore.getAll');
+  wrapMethod(proto('CookieStore'), 'get', 'CookieStore.get', (a) => a[0]);
+  wrapGetter(proto('RTCPeerConnectionIceEvent'), 'candidate', 'RTCPeerConnectionIceEvent.candidate');
+  if (window.MediaSource) wrapMethod(window.MediaSource, 'isTypeSupported', 'MediaSource.isTypeSupported', (a) => a[0]);
+  if (window.Notification) wrapGetter(window.Notification, 'permission', 'Notification.permission');
+  // phone motion sensors: a mobile fingerprinting signal (we scan as a phone)
+  ['alpha', 'beta', 'gamma', 'absolute'].forEach((p) => wrapGetter(proto('DeviceOrientationEvent'), p, 'DeviceOrientationEvent.' + p));
+  ['acceleration', 'accelerationIncludingGravity', 'rotationRate'].forEach(
+    (p) => wrapGetter(proto('DeviceMotionEvent'), p, 'DeviceMotionEvent.' + p));
+  wrapMethod(proto('Sensor'), 'start', 'Sensor.start');
 
   Object.defineProperty(window, '__tm', {
     value: {

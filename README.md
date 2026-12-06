@@ -67,10 +67,13 @@ Other commands:
 
 | Variable | Meaning |
 |---|---|
+| `TRACEMAP_ETHICS_APPROVAL` | Ethics committee approval reference. Until it is set, the form test runs **only** on local test sites (`*.localhost`, `*.test`); real sites get a passive scan and the case file says why. |
+| `TRACEMAP_CANARY_EMAIL` | A team mailbox, e.g. `team.mailbox@gmail.com`; each scan types `team.mailbox+tm.<token>@gmail.com` (plus-addressing), so mail arriving later proves a leak. Overrides the domain setting below. |
 | `TRACEMAP_CANARY_EMAIL_DOMAIN` | Domain for fake emails. Use a domain the team owns so mail arriving later proves a leak. Default `example.com`. |
 | `TRACEMAP_CANARY_PHONES` | **Team-owned** 10-digit numbers. Empty = phone fields are skipped on real sites (a random number could be a real person's). |
 | `TRACEMAP_DATA_DIR` | Where scans are stored (default `var/`). |
 | `TRACEMAP_ALLOW_LOCAL=1` / `serve --allow-local` | Allow scanning `*.localhost` (testbed demo only). |
+| `data/corpus/optout.txt` | Sites whose owners asked not to be studied (one domain per line); scans of them are refused. |
 
 ## Mid-semester demo script
 

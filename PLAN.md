@@ -42,12 +42,16 @@ stacks, `APICall` log, cookie setter attribution, `PageVisit.status` (blocked/ti
 **Mid-review demo:** see `README.md#mid-semester-demo-script`.
 
 ### Remaining first-half to-dos
-- [ ] Submit ethics protocol; get faculty legal-cell note on IT Act s.43/66.
-- [ ] Register a team canary email domain; set `TRACEMAP_CANARY_EMAIL_DOMAIN`; set `TRACEMAP_CANARY_PHONES` to a team-owned number.
-- [ ] Two coders verify every entry of `data/lists/supplement/india.json` (set `verified`, add source URL).
-- [ ] Run the TRC "measuring stick" once on the testbed (needs `npm i` in a separate folder) and compare API coverage with `instrument.js`.
+Status 6 Dec 2026. Items marked **(team)** need a person; the code side is done.
+- [x] Ethics pack written: `docs/ethics_protocol.md` + ready-to-submit `docs/ethics_application.md`; ethics gate, opt-out list and no-submit rule enforced in code.
+- [ ] **(team)** Sign and submit the ethics application through the guide; get the faculty legal-cell note on IT Act s.43/66; put the approval reference in `TRACEMAP_ETHICS_APPROVAL`.
+- [x] Canary email via plus-addressing supported (`TRACEMAP_CANARY_EMAIL=team.mailbox@gmail.com` gives `team.mailbox+tm.<token>@gmail.com`).
+- [ ] **(team)** Create the team mailbox and set `TRACEMAP_CANARY_EMAIL`; get a team-owned SIM and set `TRACEMAP_CANARY_PHONES`.
+- [x] First coder pass on `data/lists/supplement/india.json`: all 65 entries have `check_1` with source URLs (6 Dec 2026); the 58 pilot domains no list knew are reviewed in `docs/unlisted_review.md`.
+- [ ] **(team)** Second coder: re-check each entry, then set `verified: true`.
+- [x] TRC "measuring stick" run on the testbed: 10/10 APIs matched; hooks added (`docs/trc_crosscheck.md`).
 - [x] Run the 50-site pilot; record per-site time, block rate per sector, banner rate, fields found (done 7 Oct 2026, passive; see `docs/pilot_results.md`).
-- [ ] Install Docker and test `docker compose up`.
+- [ ] **(team)** Install Docker Desktop and test `docker compose up`.
 
 ---
 

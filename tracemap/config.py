@@ -18,12 +18,20 @@ def _env_list(name: str) -> list[str]:
 class Settings:
     data_dir: Path = field(default_factory=lambda: Path(os.environ.get("TRACEMAP_DATA_DIR", REPO_ROOT / "var")))
     lists_dir: Path = field(default_factory=lambda: Path(os.environ.get("TRACEMAP_LISTS_DIR", REPO_ROOT / "data" / "lists")))
-    # Canary email domain. Set this to a domain the team owns so that mail arriving
-    # there later is independent proof of a leak. example.com is a safe placeholder.
-    canary_email_domain: str = field(default_factory=lambda: os.environ.get("TRACEMAP_CANARY_EMAIL_DOMAIN", "example.com"))
+    # Where canary emails point. Either a domain the team owns (TRACEMAP_CANARY_EMAIL_DOMAIN,
+    # canaries are tm.<token>@domain) or a team mailbox that supports plus-addressing
+    # (TRACEMAP_CANARY_EMAIL, e.g. a team Gmail: canaries are name+tm.<token>@gmail.com).
+    # Either way, mail arriving later is independent proof of a leak. example.com is a safe placeholder.
+    canary_email_domain: str = field(default_factory=lambda: os.environ.get("TRACEMAP_CANARY_EMAIL")
+                                     or os.environ.get("TRACEMAP_CANARY_EMAIL_DOMAIN", "example.com"))
     # Team-owned phone numbers only (10 digits). Empty = phone fields are not filled
     # on real sites, because a random number could belong to a real person.
     canary_phones: list[str] = field(default_factory=lambda: _env_list("TRACEMAP_CANARY_PHONES"))
+    # Ethics gate: the form test types into real websites' forms only when this holds the
+    # ethics-committee approval reference. Without it the form test runs on local test sites only.
+    ethics_approval: str = field(default_factory=lambda: os.environ.get("TRACEMAP_ETHICS_APPROVAL", "").strip())
+    # Sites whose owners asked not to be scanned: one registrable domain per line, # comments.
+    optout_file: Path = field(default_factory=lambda: Path(os.environ.get("TRACEMAP_OPTOUT_FILE", REPO_ROOT / "data" / "corpus" / "optout.txt")))
     # The API refuses private/loopback targets unless this is set (SSRF protection).
     allow_local_targets: bool = field(default_factory=lambda: os.environ.get("TRACEMAP_ALLOW_LOCAL", "") == "1")
 
@@ -58,3 +66,12 @@ class CrawlConfig:
 
 
 settings = Settings()
+
+
+def opted_out(site: str) -> bool:
+    """True if the site's owner asked not to be scanned (data/corpus/optout.txt)."""
+    try:
+        lines = settings.optout_file.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return False
+    return site in {ln.split("#")[0].strip().lower() for ln in lines if ln.split("#")[0].strip()}

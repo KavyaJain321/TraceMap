@@ -15,6 +15,8 @@ signals our hooks record:
   device_enum: >= 10 distinct navigator/screen properties read
   reads_form : value of visible text/email/tel inputs read
   listens_keys: keyboard/input listeners registered on inputs or the whole document
+  reads_keys : read which key was pressed (KeyboardEvent.key/code/keyCode), the keylogger pattern
+  motion_sensors: read phone orientation/motion sensors (a mobile fingerprinting signal)
 """
 
 from __future__ import annotations
@@ -79,6 +81,12 @@ def script_flags(apis: dict[str, APICall]) -> dict[str, list[str]]:
             and s.split("@")[1] in ("INPUT", "TEXTAREA", "document", "window", "FORM")]
     if keys:
         flags["listens_keys"] = [f"addEventListener({s})" for s in keys[:4]]
+    keyreads = [a for a in ("KeyboardEvent.key", "KeyboardEvent.code", "KeyboardEvent.keyCode") if has(a)]
+    if keyreads:
+        flags["reads_keys"] = keyreads
+    motion = [a for a in apis if a.startswith(("DeviceOrientationEvent.", "DeviceMotionEvent.")) or a == "Sensor.start"]
+    if motion:
+        flags["motion_sensors"] = sorted(motion)
     return flags
 
 

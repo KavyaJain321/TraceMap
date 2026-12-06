@@ -7,7 +7,7 @@ import time
 import traceback
 
 from .collusion.graph import build_graph
-from .config import CrawlConfig, settings
+from .config import CrawlConfig, opted_out, settings
 from .contracts import CrawlRecord, LeakReport, ScanResult
 from .crawl.crawler import Progress, crawl, emit, normalize_url
 from .detect.behaviour import risky_scripts
@@ -15,7 +15,7 @@ from .detect.classify import Classifier, default_classifier
 from .findings import build_findings
 from .leak.tracer import match_leaks, run_leak_test
 from .storage import Store
-from .util.domains import etld1
+from .util.domains import etld1, is_local_test_site
 
 
 async def analyze(record: CrawlRecord, report: LeakReport, result: ScanResult, classifier: Classifier,
@@ -51,6 +51,9 @@ def reanalyze(store: Store, scan_id: str, classifier: Classifier | None = None) 
     old = store.load_doc(scan_id, "result", ScanResult)
     if record is None or old is None:
         raise FileNotFoundError(f"scan {scan_id} has no stored crawl/result")
+    # recompute the site with the current domain rules (e.g. after adding the bank.in suffix)
+    landing = next((v.pages[0].final_url for v in record.visits if v.pages and v.pages[0].final_url), None)
+    record.site = etld1(landing or record.input_url) or record.site
     report = old.leaks.model_copy(deep=True)
     asyncio.run(analyze(record, report, old, classifier or default_classifier()))
     store.save_doc(scan_id, "result", old)
@@ -70,6 +73,11 @@ async def run_scan(url: str, store: Store, *, mode: str = "full", leak_test: boo
     config.consent_mode, config.device = consent_mode, device
     phones = settings.canary_phones if phones is None else phones
     email_domain = email_domain or settings.canary_email_domain
+    ethics_note = None
+    if leak_test and not is_local_test_site(url) and not settings.ethics_approval:
+        leak_test = False
+        ethics_note = ("Form test not run: on real websites it runs only after ethics approval "
+                       "(set TRACEMAP_ETHICS_APPROVAL to the approval reference). It always runs on the local test sites.")
     result = ScanResult(scan_id=scan_id, url=url, site=etld1(url), mode=mode, created_at=time.time())
     store.upsert_scan(scan_id, url=url, site=result.site, mode=mode, status="running", created_at=result.created_at)
 
@@ -94,7 +102,11 @@ async def run_scan(url: str, store: Store, *, mode: str = "full", leak_test: boo
         leak_holder["report"] = report
 
     try:
+        if opted_out(result.site):
+            raise PermissionError(f"{result.site} asked not to be scanned (listed in data/corpus/optout.txt)")
         await emit(prog, "start", f"Scanning {url} ({mode} mode, {device}, consent={consent_mode})", pct=2)
+        if ethics_note:
+            await emit(prog, "leak", ethics_note)
         # Hard budget so one unresponsive site can never stall a batch run.
         budget = 240 + 120 * (len(config.profiles) - 1) + (150 if leak_test else 0)
         try:
@@ -105,7 +117,9 @@ async def run_scan(url: str, store: Store, *, mode: str = "full", leak_test: boo
         result.site = record.site
         store.save_doc(scan_id, "crawl", record)
         await emit(prog, "detect", "Classifying third parties", pct=80)
-        report: LeakReport = leak_holder.get("report") or LeakReport(tested=False)
+        report: LeakReport = leak_holder.get("report") or LeakReport(tested=False, notes=[ethics_note] if ethics_note else [])
+        if leak_test and settings.ethics_approval and not is_local_test_site(url):
+            report.notes.append(f"Form test run under ethics approval {settings.ethics_approval}.")
         await analyze(record, report, result, classifier or default_classifier(), prog)
         result.status = "done"
     except Exception as e:  # keep the scan record, surface the error

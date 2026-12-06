@@ -24,6 +24,9 @@ from tracemap.util.domains import etld1, is_third_party
 @pytest.mark.parametrize("url,expected", [
     ("https://www.sbi.co.in/web/personal", "sbi.co.in"),
     ("https://onlinesbi.sbi/", "onlinesbi.sbi"),
+    ("https://sbi.bank.in/", "sbi.bank.in"),
+    ("https://www.axis.bank.in/x", "axis.bank.in"),
+    ("https://app.bajaj.fin.in/", "bajaj.fin.in"),
     ("https://a.b.uidai.gov.in/x", "uidai.gov.in"),
     ("http://shop.localhost:8765/", "shop.localhost"),
     ("http://127.0.0.1:8000/", "127.0.0.1"),
@@ -142,3 +145,53 @@ def test_store_roundtrip(tmp_path):
     assert s.list_scans()[0]["summary"]["trackers"] == 3
     with pytest.raises(ValueError):
         s.scan_dir("../escape")
+
+
+# ---------------------------------------------------------------- canaries and ethics gate
+
+def test_canary_email_plus_addressing():
+    from tracemap.leak.canary import make_email
+    assert make_email("x.in", "example.com").value.startswith("tm.")
+    v = make_email("x.in", "team.tracemap@gmail.com").value
+    assert v.startswith("team.tracemap+tm.") and v.endswith("@gmail.com")
+
+
+@pytest.mark.parametrize("url,local", [
+    ("http://shop.localhost:8765/", True), ("http://127.0.0.1:8000/", True), ("https://demo.test/", True),
+    ("https://www.upes.ac.in/", False), ("https://sbi.bank.in/", False),
+])
+def test_local_test_site(url, local):
+    from tracemap.util.domains import is_local_test_site
+    assert is_local_test_site(url) is local
+
+
+def test_optout(tmp_path, monkeypatch):
+    from tracemap import config
+    f = tmp_path / "optout.txt"
+    f.write_text("# comment\nexample.co.in  # asked on 1 Dec\n", encoding="utf-8")
+    monkeypatch.setattr(config.settings, "optout_file", f)
+    assert config.opted_out("example.co.in") and not config.opted_out("upes.ac.in")
+
+
+def test_supplement_domain_category(tmp_path):
+    from tracemap.detect.classify import Classifier
+    sup = tmp_path / "supplement"
+    sup.mkdir()
+    (sup / "x.json").write_text(json.dumps({"entities": {"Acme": {
+        "country": "IN", "category": "functional", "domains": ["acme-chat.com", "acme-track.com"],
+        "domain_category": {"acme-track.com": "analytics"}}}}), encoding="utf-8")
+    c = Classifier.load(tmp_path, filter_lists=False)
+    assert c.owner_category("acme-chat.com")[:2] == ("Acme", "functional")
+    assert c.owner_category("acme-track.com")[:2] == ("Acme", "analytics")
+
+
+def test_india_supplement_is_well_formed():
+    from pathlib import Path
+    data = json.loads(Path("data/lists/supplement/india.json").read_text(encoding="utf-8"))
+    seen = {}
+    for name, e in data["entities"].items():
+        assert e["category"] in {"ad", "analytics", "social", "session_replay", "fingerprinting", "functional"}, name
+        for d in e["domains"]:
+            assert d == d.lower() and "/" not in d, d
+            assert d not in seen, f"{d} in both {seen.get(d)} and {name}"
+            seen[d] = name
