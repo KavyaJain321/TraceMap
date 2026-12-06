@@ -580,16 +580,19 @@ footer { margin-top: 80px; font-size: 14px; color: var(--ink-3); border-top: 1px
   <li>Second coder: re-check each India-list entry and <code>docs/unlisted_review.md</code>, then set <code>verified: true</code></li>
   <li>Install Docker and test <code>docker compose up</code></li>
   <li>Two coders label <code>data/corpus/study_candidates.csv</code> separately (instructions in <code>docs/corpus.md</code>), then run <code>python -m tracemap corpus agree</code></li>
+  <li><b>New:</b> two coders label the 300 ID-sharing links in <code>data/labels/edges/sheet_coder1.csv</code> and <code>sheet_coder2.csv</code> separately: yes / no / unsure plus a reason code, about 1 minute per row (rules and examples in <code>docs/edge_labelling.md</code>; do not open the example addresses). Then <code>python -m tracemap edges agree</code>, settle the disagreements together in <code>adjudication.csv</code>, and <code>python -m tracemap edges train</code></li>
 </ul>
 <h3>Second half: done so far</h3>
 <ul class="checks done">
   <li>Study list: 2,000 candidates (400 per sector, 4 popularity bands) from the Chrome UX Report India list, with labelling instructions for two coders (<code>docs/corpus.md</code>)</li>
   <li>Security check 1: vulnerable JavaScript libraries with CVE, CVSS, CISA KEV and EPSS; Security tab; test-shop ground truth (<code>docs/security_checks.md</code>)</li>
   <li>Security checks 2–5: browser protections (CWE/OWASP), script integrity on login/payment pages, dead script domains, script-change detection between scans (<code>tracemap diff</code>); all in the Security tab, each with a planted test case and a clean negative control (<code>tests/README.md</code>)</li>
+  <li>ID graph, part 1: labelling sheets for 300 candidate ID-sharing links (sample covers links the A/B/A2 test passed and rejected; TraceMap's verdict hidden from coders), Cohen's kappa, and a logistic-regression confidence model checked against the current fixed rule (Brier score, reliability diagram). The graph switches to the model once it is trained (<code>docs/edge_labelling.md</code>)</li>
+  <li>ID graph, part 2: corpus-level graph across all scanned sites (<code>python -m tracemap graph</code>): hub companies, Leiden communities over 100 seeds, comparison with 100 randomly rewired graphs (z-score), and NMI/ARI against company ownership (<code>docs/id_graph.md</code>)</li>
 </ul>
 <h3>Second half (planned)</h3>
 <ul class="checks plan">
-  <li>Research-grade ID graph: 300 hand-labelled links, calibrated confidence, communities tested against random networks and against company ownership</li>
+  <li>ID graph results for the paper: run on the full A/B/A2 re-scan of the pilot, then on the study corpus, after the 300 links are labelled</li>
   <li>Security validation: official retire.js tool on 100 study sites, agreement reported</li>
   <li>Full study: ~1,500 sites from CrUX India, 5 sectors, 200-site repeat runs, Blacklight comparison on 100 sites, real-site form tests after approval</li>
   <li>Validated score with uncertainty range; sector statistics (Kruskal–Wallis, effect sizes, regression on popularity)</li>
