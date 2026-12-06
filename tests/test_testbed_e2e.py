@@ -106,6 +106,23 @@ def test_security_headers_ground_truth(shop_result):
     assert "shop_session" in cookie.detail and cookie.cwe == "CWE-1004"
 
 
+def test_script_integrity_ground_truth(shop_result):
+    res, _ = shop_result
+    gt = GT["shop.localhost"]["sri"]
+    assert res.security.sri_recorded
+    login = [i for i in res.security.sri if i.page_url.endswith(gt["sensitive_page"])]
+    assert login, "the crawler must visit the login page"
+    assert set(gt["sensitive"]) <= set(login[0].sensitive)
+    key = lambda i: i.src.split("//")[1].replace(":8766", "")  # noqa: E731
+    assert {key(i) for i in login if not i.has_integrity} == set(gt["without_integrity"])
+    assert {key(i) for i in login if i.has_integrity and i.integrity_matches} == set(gt["integrity_ok"])
+    assert {key(i) for i in login if i.has_integrity and i.integrity_matches is False} == set(gt["integrity_mismatch"])
+    assert all(i.static for i in login)  # all are written in the HTML
+    assert set(gt["findings"]) <= {f.code for f in res.findings}
+    # pages without password/card fields are not flagged as sensitive
+    assert all(not i.sensitive for i in res.security.sri if not i.page_url.endswith(gt["sensitive_page"]))
+
+
 def test_cookie_sync_edge(shop_result):
     res, _ = shop_result
     shared = {(e.a, e.b) for e in res.graph.edges if e.kind == "shared_id" and e.confidence >= 0.8}
@@ -131,7 +148,8 @@ def test_clean_site_is_clean(testbed, classifier, tmp_path):
     # negative control for the header checks: a well-configured site gets no security findings
     assert {c.check: c.status for c in res.security.headers} == GT["clean.localhost"]["headers"]
     assert not [f for f in res.findings if f.code in ("SECURITY_HEADERS", "COOKIE_FLAGS", "REFERRER_LEAK", "SERVER_VERSION",
-                                                      "VULNERABLE_LIBRARY", "HTTPS_MISSING", "MIXED_CONTENT")]
+                                                      "VULNERABLE_LIBRARY", "HTTPS_MISSING", "MIXED_CONTENT",
+                                                      "SRI_SENSITIVE_PAGE", "SRI_PUBLIC_CDN", "SRI_MISMATCH")]
 
 
 def test_blocked_site_detected(testbed, classifier, tmp_path):

@@ -87,7 +87,30 @@
       "REFERRER_LEAK",
       "SECURITY_HEADERS",
       "SERVER_VERSION"
-    ]
+    ],
+    "sri": {
+      "sensitive_page": "/login",
+      "sensitive": [
+        "password_field",
+        "login_url"
+      ],
+      "without_integrity": [
+        "adnet-a.localhost/tag.js",
+        "analytics-c.localhost/a.js",
+        "leaky-d.localhost/form.js",
+        "replay-f.localhost/rec.js"
+      ],
+      "integrity_ok": [
+        "analytics-c.localhost/lib.js"
+      ],
+      "integrity_mismatch": [
+        "analytics-c.localhost/lib-old.js"
+      ],
+      "findings": [
+        "SRI_SENSITIVE_PAGE",
+        "SRI_MISMATCH"
+      ]
+    }
   },
   "clean.localhost": {
     "third_parties": [],

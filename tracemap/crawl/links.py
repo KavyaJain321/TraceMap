@@ -17,6 +17,11 @@ SKIP_WORDS = ("logout", "log-out", "signout", "sign-out", "unsubscribe", "delete
               "mailto:", "tel:", "javascript:", "whatsapp:")
 
 
+# one login/payment-like page is visited first when the landing page links to one: the security
+# checks (script integrity on sensitive pages, PCI DSS 6.4.3) need it, and it is where data matters most
+SENSITIVE_WORDS = ("login", "log-in", "signin", "sign-in", "netbanking", "net-banking", "checkout", "payment")
+
+
 def _norm(url: str) -> str:
     u, _ = urldefrag(url)
     return u.rstrip("/") or u
@@ -42,6 +47,11 @@ def choose_subpages(landing_url: str, hrefs: list[str], n: int, site: str | None
 
     picked: list[str] = []
     used_sections: set[str] = set()
+    sensitive = next((u for u in candidates if any(w in urlsplit(u.lower()).path for w in SENSITIVE_WORDS)), None)
+    if sensitive and n > 0:
+        picked.append(sensitive)
+        used_sections.add((urlsplit(sensitive).path.strip("/").split("/") or [""])[0])
+        candidates = [u for u in candidates if u != sensitive]
     for u in candidates:  # first pass: one per section
         section = (urlsplit(u).path.strip("/").split("/") or [""])[0]
         if section not in used_sections:

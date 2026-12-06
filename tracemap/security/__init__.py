@@ -13,6 +13,7 @@ from ..contracts import CrawlRecord, DetectedParty, LibraryUse, LibraryVuln, Sec
 from ..util.domains import etld1
 from . import vulndb
 from .headers import check_headers, landing_document
+from .sri import check_sri
 from .libraries import compare, detect, load_repository, vulnerabilities
 
 
@@ -100,4 +101,5 @@ def run_security_checks(record: CrawlRecord, parties: list[DetectedParty] | None
     """All passive page-level checks: headers/transport (more are added below as they are built)."""
     v = record.visit("A") or (record.visits[0] if record.visits else None)
     doc = landing_document(v) if v else None
-    return SecurityChecks(page_url=doc.url if doc else None, headers=check_headers(record))
+    sri, recorded = check_sri(record, parties, get_blob)
+    return SecurityChecks(page_url=doc.url if doc else None, headers=check_headers(record), sri=sri, sri_recorded=recorded)

@@ -19,7 +19,7 @@ from typing import Awaitable, Callable
 from playwright.async_api import Browser, BrowserContext, Error as PWError, Page, Playwright, async_playwright
 
 from ..config import CrawlConfig
-from ..contracts import APICall, ConsentInfo, Cookie, CrawlRecord, PageVisit, Script, StorageItem, Visit
+from ..contracts import APICall, ConsentInfo, Cookie, CrawlRecord, PageVisit, Script, ScriptTag, StorageItem, Visit
 from ..storage import Store
 from ..util.domains import etld1, hostname
 from .blocks import detect_block
@@ -28,6 +28,20 @@ from .consent import ConsentBridge
 from .links import choose_subpages
 
 INSTRUMENT_JS = (Path(__file__).parent / "instrument.js").read_text(encoding="utf-8")
+# script/stylesheet tags with their integrity attribute, and whether the page is login/payment-like
+PAGE_SECURITY_JS = """() => {
+  const abs = (u) => { try { return new URL(u, location.href).href; } catch (e) { return u; } };
+  const tag = (el, attr, kind) => ({src: abs(el.getAttribute(attr)), kind,
+      integrity: el.getAttribute('integrity'), crossorigin: el.getAttribute('crossorigin')});
+  const tags = Array.from(document.querySelectorAll('script[src]')).map((s) => tag(s, 'src', 'script'))
+    .concat(Array.from(document.querySelectorAll('link[rel~="stylesheet"][href]')).map((l) => tag(l, 'href', 'style')));
+  const sens = [];
+  if (document.querySelector('input[type=password]')) sens.push('password_field');
+  if (document.querySelector('input[autocomplete^="cc-"], input[name*="cardnumber" i], input[name*="card_number" i], '
+      + 'input[id*="cardnumber" i], input[name*="cvv" i], input[name*="cvc" i]')) sens.push('payment_field');
+  if (/log-?in|sign-?in|netbanking|checkout|payment/i.test(location.pathname)) sens.push('login_url');
+  return {tags: tags.slice(0, 400), sens};
+}"""
 MOBILE_DEVICE = "Pixel 7"
 
 Progress = Callable[[dict], Awaitable[None] | None]
@@ -147,6 +161,10 @@ class Visitor:
             if shot:
                 pv.screenshot_sha256 = self.store.put_blob(shot)
         await bounded(self.harvest(index), timeout=30)
+        sec = await bounded(self.page.evaluate(PAGE_SECURITY_JS), None, timeout=5)
+        if sec:
+            pv.script_tags = [ScriptTag(**t) for t in sec.get("tags", []) if t.get("src")]
+            pv.sensitive = sec.get("sens", [])
         self.visit.pages.append(pv)
         return pv
 

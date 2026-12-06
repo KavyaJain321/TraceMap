@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
+from .security.sri import is_public_cdn
 from .contracts import (CrawlRecord, DetectedParty, Finding, LeakReport, LibraryUse, RiskyScript, ScanSummary,
                         SecurityChecks, SiteGraph)
 
@@ -274,6 +275,33 @@ def security_findings(sec: SecurityChecks) -> list[Finding]:
                            title="Missing or weak browser protections: " + ", ".join(HEADER_NAME[c.check] for c in weak) + ".",
                            detail=" ".join(f"{HEADER_NAME[c.check]}: {c.detail} {tag(c)}." for c in weak),
                            request_ids=weak[0].request_ids))
+    # script integrity (SRI)
+    sens = [i for i in sec.sri if i.sensitive and not i.has_integrity]
+    if sens:
+        pages = sorted({i.page_url for i in sens})
+        doms = sorted({i.domain for i in sens})
+        static = [i for i in sens if i.static]
+        out.append(Finding(severity="medium", code="SRI_SENSITIVE_PAGE",
+                           title=f"{len({i.src for i in sens})} third-party script(s) from {len(doms)} compan{'y' if len(doms) == 1 else 'ies'} "
+                                 f"run on a login/payment page without an integrity check.",
+                           detail=f"Pages: {', '.join(pages[:3])}. Domains: {', '.join(doms[:8])}. These scripts can read what is typed there; "
+                                  f"if one of these companies is hacked, the page runs the changed code. "
+                                  + (f"{len(static)} are written in the page's HTML and could carry an integrity hash (SRI); the rest are "
+                                     f"added by other scripts and need a script inventory instead (PCI DSS 6.4.3). " if static else
+                                     "They are added by other scripts, so the fix is a script inventory and fewer third parties (PCI DSS 6.4.3). ")
+                                  + "[CWE-353] [CWE-829] [OWASP A08]"))
+    cdn = [i for i in sec.sri if not i.has_integrity and i.static and is_public_cdn(i.src)]
+    if cdn:
+        out.append(Finding(severity="low", code="SRI_PUBLIC_CDN",
+                           title=f"{len({i.src for i in cdn})} script(s) are loaded from a public CDN without an integrity hash.",
+                           detail="Add integrity=\"sha384-...\" so the browser refuses a changed file: " + ", ".join(sorted({i.src for i in cdn})[:5])
+                                  + " [CWE-353] [OWASP A08]"))
+    bad = [i for i in sec.sri if i.has_integrity and i.integrity_matches is False]
+    if bad:
+        out.append(Finding(severity="info", code="SRI_MISMATCH",
+                           title=f"{len(bad)} script(s) failed their integrity check, so the browser refused to run them.",
+                           detail="The file no longer matches the hash the site expects (the site may be broken, or the file changed): "
+                                  + ", ".join(sorted({i.src for i in bad})[:5])))
     if (c := by.get("server_disclosure")) and c.status == "info":
         out.append(Finding(severity="info", code="SERVER_VERSION", title="The server announces its software versions.",
                            detail=c.detail + ". Attackers use this to pick exploits; it is not a vulnerability by itself. " + tag(c),

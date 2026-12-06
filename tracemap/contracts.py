@@ -236,6 +236,7 @@ class SriIssue(_M):
     domain: str
     has_integrity: bool = False
     integrity_matches: bool | None = None  # checked against the stored file when we have it
+    static: bool | None = None  # True: written in the page's HTML; False: inserted by another script
 
 
 class DanglingDomain(_M):

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import secrets
 import threading
 
@@ -38,6 +39,11 @@ SHOP_HEADERS = {
     "Referrer-Policy": "unsafe-url",
     "Server": "IndiShop/1.4.2",
 }
+# Script-integrity ground truth (login page): one third-party library with a correct SRI hash and
+# one whose hash does not match (the browser must refuse it).
+LIB_JS = "window.__indishopLib = 'v1';"
+LIB_SRI = "sha384-" + base64.b64encode(hashlib.sha384(LIB_JS.encode()).digest()).decode()
+LIB_OLD_JS = "window.__indishopLibOld = 'changed';"
 # The clean site is configured well: every graded header passes.
 CLEAN_HEADERS = {
     "Content-Security-Policy": "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
@@ -79,7 +85,9 @@ def make_app(port: int) -> FastAPI:
 </form>
 <iframe src="{base('widget-g')}/chat" width="320" height="140" title="Chat"></iframe>"""
 
-    login_form = """
+    login_form = f"""
+<script src="{base('analytics-c')}/lib.js" integrity="{LIB_SRI}" crossorigin="anonymous"></script>
+<script src="{base('analytics-c')}/lib-old.js" integrity="{LIB_SRI}" crossorigin="anonymous"></script>
 <form id="login" action="/session" method="post">
   <label>Email ID <input type="text" name="user_email" autocomplete="email"></label>
   <label>Password <input type="password" name="password"></label>
@@ -227,6 +235,10 @@ document.querySelector('input').addEventListener('change',function(e){{
                 return js(analytics_js)
             if p == "/collect":
                 return PlainTextResponse("ok", headers={"Access-Control-Allow-Origin": "*"})
+            if p == "/lib.js":
+                return Response(LIB_JS, media_type="application/javascript", headers={"Access-Control-Allow-Origin": "*"})
+            if p == "/lib-old.js":
+                return Response(LIB_OLD_JS, media_type="application/javascript", headers={"Access-Control-Allow-Origin": "*"})
         elif name == "leaky-d":
             if p == "/form.js":
                 return js(leaky_js)
